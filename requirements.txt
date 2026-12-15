@@ -6,3 +6,5 @@ matplotlib==3.11.2
 imageio==2.38.1
 imageio-ffmpeg==0.8.1
 pillow==13.0.0
+# only on the PC that drives the real robot (run_on_robot.py)
+# ur_rtde

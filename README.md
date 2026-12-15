@@ -66,7 +66,30 @@ The environment (`env.py`) has a Gymnasium-style API (`reset`, `step`) and a sha
 **Action** (10 Hz): TCP move dx, dy, dz (up to 2 cm per step), gripper turn (up to 0.15 rad per step), grip (close/open). The gripper always points down.
 **Observation:** TCP position and yaw, gripper opening and its speed, cube position, cube − TCP, cube yaw relative to the gripper, target, cube − target. The network also gets these relative offsets squashed at 1 cm scale (`env.features`), which it needs for millimetre accuracy.
 
-## 4. Coordinates
+## 4. Run on the real UR3e (air demo, no gripper yet)
+
+`run_on_robot.py` runs the scripted policy unchanged on the real arm through ur_rtde. Without a gripper it is an **air demo**: the arm makes every move of the scenario (above the cube start, down, up, carry, down at the target, up) with all heights raised by 5 cm, so the tool tip never goes lower than 6-7 cm above the table, and the gripper steps only print a message.
+
+```
+pip install ur_rtde                                   # on the PC connected to the robot
+python run_on_robot.py                                # DRY RUN: prints the planned poses, nothing moves
+python run_on_robot.py --execute --ip 127.0.0.1      # URSim first
+python run_on_robot.py --execute                      # real robot (default IP 192.168.1.142)
+python run_on_robot.py --execute --tool-length-mm 120 --scenario s3   # with a 120 mm pointer
+```
+- **The dry run** prints every move in UR Base coordinates (mm, and Rx Ry Rz), i.e. what the pendant shows with Feature = Base. Nothing connects to the robot.
+- **With `--execute`:**
+  - it asks before a slow `moveJ` to the start pose, and waits for Enter before the moves;
+  - moves are slow `moveL`s: 50 mm/s for travel, 15 mm/s up and down, plus the pendant speed slider;
+  - every pose is checked first: tool tip at least 30 mm above the table, 0.15-0.48 m from the base axis, over the table, inside the robot's safety limits;
+  - it stops on a protective or emergency stop or on Ctrl+C;
+  - it writes `robot_run.csv` with planned and actual poses.
+- **Before running on the real arm:**
+  - robot in **Remote Control** mode, speed slider 10-20 %, e-stop in hand;
+  - **the start and target spots, and the path between them, clear**: the real bench isn't empty like the simulation;
+  - until the frame check (`calibration/CHECK_FRAMES.md`) has measured `BASE_YAW`, positions on the table can be several cm off.
+
+## 5. Coordinates
 
 - **Table frame (scenarios, cm):** origin at the breadboard's **near-right corner**. Near = the short edge the robot stands at; right = the robot's right when it faces into the table. **x** runs away from the robot, **y** to the robot's left. The breadboard's hole grid is a convenient ruler.
 - **Work frame (sim, m):** origin at the centre of the robot base on top of the mounting plate, **x** into the table, **y** to the left, **z** up. The table frame is a pure shift of it: x_work = x_table/100 − 0.154, y_work = y_table/100 − 0.831. The table top is at z = −0.010.
@@ -83,7 +106,8 @@ The environment (`env.py`) has a Gymnasium-style API (`reset`, `step`) and a sha
 | `env.py` | Learning environment: 10 Hz Cartesian actions, observations, reward, scripted expert |
 | `mlp.py` | Small NumPy neural network (Adam, save/load) |
 | `policy.py` | Scripted pick-and-place on the `Robot` interface (same code for the real arm) |
-| `robot.py` | `Robot` interface; `MujocoRobot` (IK, moves, gripper); `URRobot` placeholder (ur_rtde) |
+| `robot.py` | `Robot` interface; `MujocoRobot` (IK, moves, gripper); `URRobot` (real UR3e over ur_rtde, no gripper yet) |
+| `run_on_robot.py` | Scripted policy on the real UR3e as an "air" demo (dry run by default, `--execute` to move) |
 | `scene.py` | The simulated bench; every lab measurement is at the top |
 | `ur3e.py` | UR3e arm (official DH kinematics) and the generic gripper; `python ur3e.py` checks the kinematics |
 | `scenario.py`, `scenarios/` | Scenario files, loading and checks; `table_map.png` |

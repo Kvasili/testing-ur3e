@@ -48,7 +48,7 @@ Scan registration (to align the raw `.obj` again, y-up): table top at scan y = 0
 2. Tape-measure the base centre to the near and right edges (0.154 / 0.831 m from the scan), the plate thickness and the table size. Keep `[scan]` / `[estimated]` tags in `scene.py` up to date.
 3. The gripper: model, TCP offset, stroke, force and mass. Set the payload and TCP in PolyScope to match.
 4. The cube: size and mass (4 cm / 50 g assumed).
-5. How the real robot will be driven: ur_rtde over Ethernet from a PC (the Mac is fine, no real-time kernel needed), robot in Remote Control mode. `URRobot` in `robot.py` lists the planned calls.
+5. Driving the real robot: `URRobot` (robot.py) and `run_on_robot.py` use ur_rtde over Ethernet, robot in Remote Control mode, IP 192.168.1.142. No gripper yet: `run_on_robot.py` runs the scripted policy as an air demo (all heights +5 cm). Tested only against a stand-in for ur_rtde so far, not URSim or the robot. In simulation, with a bare flange, all waypoints are reachable and the lowest arm link stays at least 42 mm above the table.
 6. The sim table is empty; the real bench isn't. Clear the start/target areas and the path between them before running.
 
 ## Test_0: first real-robot run (2026-12-12)

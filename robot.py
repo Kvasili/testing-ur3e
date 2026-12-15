@@ -3,7 +3,7 @@
 
                   Robot          - the commands a policy may use (abstract).
                   MujocoRobot    - backend that executes them in simulation.
-                  URRobot        - placeholder for the real UR3e (planned: ur_rtde).
+                  URRobot        - the real UR3e over ur_rtde (no gripper yet: air demo).
 
                   Same interface as testing-franka/robot.py, so a policy written against
                   it runs in sim and on hardware. Poses are TCP positions in the work frame
@@ -187,19 +187,96 @@ class MujocoRobot(Robot):
 
 
 # ---------------------------------------------------------------------------------------
-class URRobot(Robot):
-    """Real UR3e backend. Not implemented yet: needs the gripper and lab access.
+def rotvec(R) -> np.ndarray:
+    """Rotation matrix -> rotation vector (axis * angle), as UR poses use. Handles the
+    half-turn case, which is exactly the 'tool pointing down' orientation."""
+    R = np.asarray(R, float)
+    ang = np.arccos(np.clip((np.trace(R) - 1) / 2, -1.0, 1.0))
+    if ang < 1e-9:
+        return np.zeros(3)
+    if np.pi - ang < 1e-6:                      # near 180 deg: axis from R = 2 a a^T - I
+        a = np.sqrt(np.maximum((np.diag(R) + 1) / 2, 0))
+        k = int(np.argmax(a))                   # fix signs relative to the largest component
+        for j in range(3):
+            if j != k:
+                a[j] = np.copysign(a[j], R[k, j] + R[j, k])
+        return a / np.linalg.norm(a) * ang
+    axis = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]])
+    return axis / (2 * np.sin(ang)) * ang
 
-    Plan: ur_rtde (`pip install ur_rtde`) from the Mac or a lab PC on the robot's network,
-    robot in Remote Control mode.
-      move_to         -> RTDEControlInterface.moveL(pose, speed, accel), pose converted
-                         with scene.work_to_ur_base() and TCP set with setTcp()
-      tcp_position    -> RTDEReceiveInterface.getActualTCPPose(), converted back
-      open/close      -> depends on the gripper (tool digital outputs, RS-485 or URCap)
-      get_object_pose -> the scenario's known start position first, a camera later
+
+def ur_pose(pos, yaw: float = 0.0) -> list:
+    """Work-frame TCP position + yaw (tool pointing down) -> UR Base pose [x, y, z, rx, ry, rz]
+    (m, rad), as moveL() and getActualTCPPose() use. The sim TCP frame is the UR flange frame
+    moved along the tool z axis, so the orientation carries over unchanged."""
+    c, s = np.cos(-scene.BASE_YAW), np.sin(-scene.BASE_YAW)
+    R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) @ yaw_rot(yaw) @ R_DOWN
+    return [float(v) for v in (*scene.work_to_ur_base(pos), *rotvec(R))]
+
+
+def ur_to_work(pose) -> np.ndarray:
+    """UR Base pose (first 3 values) -> work-frame position."""
+    c, s = np.cos(scene.BASE_YAW), np.sin(scene.BASE_YAW)
+    x, y, z = pose[:3]
+    return np.array([c * x - s * y, s * x + c * y, z])
+
+
+class URRobot(Robot):
+    """Real UR3e over ur_rtde (pip install ur_rtde). Robot in Remote Control mode.
+
+    No gripper is mounted yet: open/close only log, and close_gripper() reports success so a
+    policy can run through all its moves ("air" demo). The TCP is set to the tip of whatever
+    is on the flange (tool_length along the flange z axis; 0 = bare flange), so move_to()
+    positions are that tip. Object poses come from the caller (the scenario's known start
+    position); there is no camera.
     """
 
-    def __init__(self, host: str):
-        raise NotImplementedError("Real UR3e backend comes once a gripper is mounted.")
+    def __init__(self, host: str, object_poses: dict, tool_length: float = 0.0,
+                 speed_scale: float = 0.25, accel: float = 0.25, log=print):
+        import rtde_control
+        import rtde_receive
+        self.log, self.speed_scale, self.accel = log, speed_scale, accel
+        self.objects = object_poses
+        self.rcv = rtde_receive.RTDEReceiveInterface(host)
+        self.ctrl = rtde_control.RTDEControlInterface(host)
+        self.ctrl.setTcp([0.0, 0.0, tool_length, 0.0, 0.0, 0.0])
 
-    move_to = open_gripper = close_gripper = get_object_pose = tcp_position = None
+    def ok(self) -> bool:
+        """Robot in normal safety mode, no protective or emergency stop."""
+        return (not self.rcv.isProtectiveStopped() and not self.rcv.isEmergencyStopped()
+                and self.rcv.getSafetyMode() == 1)
+
+    def move_joints(self, q, speed: float = 0.25, accel: float = 0.5) -> bool:
+        return bool(self.ctrl.moveJ(list(map(float, q)), speed, accel)) and self.ok()
+
+    def move_to(self, pos, yaw: float = 0.0, speed: float = 0.15) -> bool:
+        if not self.ok():
+            self.log("    robot not in normal safety mode - stopping")
+            return False
+        pose = ur_pose(pos, yaw)
+        if not self.ctrl.isPoseWithinSafetyLimits(pose):
+            self.log(f"    pose {np.round(pose, 4)} is outside the robot's safety limits - stopping")
+            return False
+        return bool(self.ctrl.moveL(pose, speed * self.speed_scale, self.accel)) and self.ok()
+
+    def open_gripper(self) -> None:
+        self.log("    (no gripper mounted: open skipped)")
+
+    def close_gripper(self) -> bool:
+        self.log("    (no gripper mounted: close skipped)")
+        return True
+
+    def get_object_pose(self, name: str) -> tuple[np.ndarray, float]:
+        return self.objects[name]
+
+    def tcp_position(self) -> np.ndarray:
+        return ur_to_work(self.rcv.getActualTCPPose())
+
+    def actual_pose(self) -> list:
+        return list(self.rcv.getActualTCPPose())
+
+    def stop(self) -> None:
+        self.ctrl.stopL(1.0)
+
+    def close(self) -> None:
+        self.ctrl.stopScript()

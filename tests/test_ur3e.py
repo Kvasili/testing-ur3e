@@ -92,3 +92,34 @@ def test_check_points_are_reachable():
     import check_frames as cf
     for t in cf.CHECK_POINTS.values():
         scenario.check_position("check point", t)
+
+
+def test_ur_pose_tool_down():
+    from robot import R_DOWN, rotvec, ur_pose, yaw_rot
+    pose = ur_pose([0.3, 0.0, 0.1])
+    np.testing.assert_allclose(pose, [0.3, 0.0, 0.1, 0.0, np.pi, 0.0], atol=1e-9)
+    for yaw in np.radians([0, 20, -45, 90]):                   # round trip through Rodrigues
+        R = yaw_rot(yaw) @ R_DOWN
+        v = rotvec(R)
+        th = np.linalg.norm(v)
+        k = v / th
+        K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+        np.testing.assert_allclose(np.eye(3) + np.sin(th) * K + (1 - np.cos(th)) * K @ K, R, atol=1e-9)
+
+
+def test_robot_air_demo_plan_is_safe():
+    from run_on_robot import AirDemo, PlanRobot
+    for name in scenario.available():
+        sc = scenario.load(name)
+        cube = {"block": (np.array([*sc.start_xy, scene.TABLE_TOP_Z + scene.BLOCK_HALF]), sc.start_yaw)}
+        plan = AirDemo(PlanRobot(cube), air_gap=0.05, min_clearance=0.03, log=lambda *a: None)
+        assert pick_and_place(plan, "block", sc.target_xy, scene.BLOCK_HALF, scene.TABLE_TOP_Z,
+                              log=lambda *a: None)
+        assert len(plan.moves) == 6
+        assert min(m["pos"][2] for m in plan.moves) - scene.TABLE_TOP_Z >= 0.05
+
+
+def test_air_demo_refuses_low_target():
+    from run_on_robot import AirDemo, PlanRobot
+    demo = AirDemo(PlanRobot({}), air_gap=0.0, min_clearance=0.03, log=lambda *a: None)
+    assert not demo.move_to([0.3, 0.0, scene.TABLE_TOP_Z + 0.01])
