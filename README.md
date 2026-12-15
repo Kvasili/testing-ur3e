@@ -78,7 +78,7 @@ python run_on_robot.py --execute                      # real robot (default IP 1
 python run_on_robot.py --execute --tool-length-mm 120 --scenario s3   # with a 120 mm pointer
 mjpython run_on_robot.py --sim --scenario s4          # watch the same moves in MuJoCo first
 ```
-- **Verification scenarios:** `s4` (P1 → P3) and `s5` (P2 → P3) use the breadboard holes measured on 2026-12-15 (`calibration/measurements.csv`). The planned poses match the pendant readings at those holes within about 1 mm. At each low point, the pin should be centred over the hole.
+- **Verification scenarios:** `s4` (P1 → P3) and `s5` (P2 → P3) use the breadboard holes measured on 2026-12-15 (`calibration/measurements.csv`). Positions can be given in **holes**: hole (0, 0) is the first hole at the near-right corner, 12.5 mm from both edges, pitch 25 mm (`scene.hole_to_table`); scenario files take `"units": "holes"` and the measurements CSV takes `hole_x`, `hole_y`. The dry run prints the hole for every move. The planned poses match the pendant readings at those holes within about 1 mm. At each low point, the pin should be centred over the hole.
 - **The dry run** prints every move in UR Base coordinates (mm, and Rx Ry Rz), i.e. what the pendant shows with Feature = Base. Nothing connects to the robot.
 - **With `--execute`:**
   - it asks before a slow `moveJ` to the start pose, and waits for Enter before the moves;

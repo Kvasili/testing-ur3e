@@ -31,9 +31,10 @@ PLATE_SIZE = 0.20                # m [estimated] square mounting plate, side
 PLATE_THICKNESS = 0.010          # m [estimated] scan says 5-10 mm; measure it
 PLATE_YAW = np.radians(23.0)     # rad [scan] plate edges vs table edges
 # [measured] 2026-12-15: 3 breadboard holes vs pendant readings, fit RMS 0.8 mm
-# (calibration/measurements.csv, check_frames.py --fit). The scan had 0.154 / 0.831 / 0.
-BASE_FROM_NEAR_EDGE = 0.1368     # m [measured] base centre -> near table edge
-BASE_FROM_RIGHT_EDGE = 0.7884    # m [measured] base centre -> right table edge (robot's right)
+# (calibration/measurements.csv, in holes, see HOLE_OFFSET_CM; check_frames.py --fit).
+# The scan had 0.154 / 0.831 / 0.
+BASE_FROM_NEAR_EDGE = 0.1493     # m [measured] base centre -> near table edge
+BASE_FROM_RIGHT_EDGE = 0.8009    # m [measured] base centre -> right table edge (robot's right)
 BASE_YAW = np.radians(21.82)     # rad [measured] UR Base frame vs work frame
 TABLE_TOP_Z = -PLATE_THICKNESS   # table top in the work frame
 
@@ -46,8 +47,24 @@ FRICTION = (1.0, 0.005, 0.0001)  # sliding, torsional, rolling
 # (the near edge is the short edge the robot stands at; right = robot's right when it
 # faces into the table). Table x runs away from the robot (0-244 cm), table y to the
 # robot's left (0-122 cm); the axes are parallel to the work frame, so converting is a
-# shift. The breadboard's hole grid (25 mm or 1 inch) is a handy ruler.
+# shift.
 TABLE_ORIGIN = (-BASE_FROM_NEAR_EDGE, -BASE_FROM_RIGHT_EDGE)  # work frame (m)
+
+# Breadboard hole grid, the lab's ruler: hole (i, j) is the i-th hole counted from the near
+# edge and the j-th from the right edge, starting at 0. Hole (0, 0) sits 12.5 mm from both
+# edges [lab, 2026-12-15], so hole (i, j) = (1.25 + 2.5 i, 1.25 + 2.5 j) cm in the table frame.
+HOLE_PITCH_CM = 2.5              # cm [lab] 25 mm grid
+HOLE_OFFSET_CM = 1.25            # cm [lab] hole (0, 0) from the near and right edges
+
+
+def hole_to_table(i: float, j: float) -> np.ndarray:
+    """Hole numbers (from the near edge, from the right edge; 0 = first hole) -> table cm."""
+    return HOLE_OFFSET_CM + HOLE_PITCH_CM * np.array([i, j], float)
+
+
+def table_to_hole(x_cm: float, y_cm: float) -> np.ndarray:
+    """Table cm -> hole numbers (fractional; round them to find the nearest hole)."""
+    return (np.array([x_cm, y_cm], float) - HOLE_OFFSET_CM) / HOLE_PITCH_CM
 
 
 def table_to_base(x_cm: float, y_cm: float) -> np.ndarray:

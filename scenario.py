@@ -13,6 +13,10 @@
                     "target": {"x": 53.0, "y": 101.0}
                   }
 
+                  Or in breadboard holes ("units": "holes", hole (0, 0) = first hole at the
+                  near-right corner, see scene.hole_to_table):
+                    "start": {"x": 16, "y": 43}, "target": {"x": 7, "y": 16}
+
                   load() refuses positions off the table or outside the arm's top-down
                   reach.
 """
@@ -88,14 +92,20 @@ def _resolve(name_or_path: str) -> Path:
 def load(name_or_path: str) -> Scenario:
     path = _resolve(name_or_path)
     cfg = json.loads(path.read_text())
-    if cfg.get("frame", "table") != "table" or cfg.get("units", "cm") != "cm":
-        raise ValueError(f"{path.name}: only frame 'table' with units 'cm' is supported")
+    units = cfg.get("units", "cm")
+    if cfg.get("frame", "table") != "table" or units not in ("cm", "holes"):
+        raise ValueError(f"{path.name}: only frame 'table' with units 'cm' or 'holes' is supported")
+
+    def cm(p):
+        xy = (float(p["x"]), float(p["y"]))
+        return tuple(float(v) for v in scene.hole_to_table(*xy)) if units == "holes" else xy
+
     sc = Scenario(
         name=cfg.get("name", path.stem),
         description=cfg.get("description", ""),
-        start_cm=(float(cfg["start"]["x"]), float(cfg["start"]["y"])),
+        start_cm=cm(cfg["start"]),
         start_yaw_deg=float(cfg["start"].get("yaw_deg", 0.0)),
-        target_cm=(float(cfg["target"]["x"]), float(cfg["target"]["y"])),
+        target_cm=cm(cfg["target"]),
         path=path,
     )
     check_position("start", sc.start_cm, f"{path.name}: ")

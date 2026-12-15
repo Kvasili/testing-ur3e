@@ -126,3 +126,23 @@ def test_air_demo_refuses_low_target():
     from run_on_robot import AirDemo, PlanRobot
     demo = AirDemo(PlanRobot({}), air_gap=0.0, min_clearance=0.03, log=lambda *a: None)
     assert not demo.move_to([0.3, 0.0, scene.TABLE_TOP_Z + 0.01])
+
+
+def test_hole_grid():
+    np.testing.assert_allclose(scene.hole_to_table(0, 0), [1.25, 1.25])
+    np.testing.assert_allclose(scene.hole_to_table(16, 43), [41.25, 108.75])
+    np.testing.assert_allclose(scene.table_to_hole(*scene.hole_to_table(7, 16)), [7, 16])
+    sc = scenario.load("s4")                     # written in holes
+    np.testing.assert_allclose(sc.start_cm, scene.hole_to_table(16, 43))
+
+
+def test_calibration_points_match_pendant():
+    """The measured holes, through scene.py's calibration, land on the pendant readings."""
+    import csv
+    from pathlib import Path
+    from robot import ur_pose
+    path = Path(__file__).resolve().parents[1] / "calibration" / "measurements.csv"
+    for r in csv.DictReader(open(path)):
+        w = scene.table_to_base(*scene.hole_to_table(float(r["hole_x"]), float(r["hole_y"])))
+        pose = ur_pose([w[0], w[1], float(r["Z_mm"]) / 1000])
+        assert np.hypot(pose[0] * 1000 - float(r["X_mm"]), pose[1] * 1000 - float(r["Y_mm"])) < 3

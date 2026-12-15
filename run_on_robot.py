@@ -178,12 +178,14 @@ def run_sim(args, sc, cube):
 
 
 def print_plan(moves, speed_scale):
-    print(f"\n{'step':<9}{'table x, y (cm)':>17}{'height (mm)':>13}   "
+    print(f"\n{'step':<9}{'table x, y (cm)':>17}{'hole':>12}{'height (mm)':>13}   "
           f"{'UR Base X, Y, Z (mm)':>24}   {'Rx, Ry, Rz (rad)':>22}{'speed (mm/s)':>14}")
     for m in moves:
         t = scene.base_to_table(*m["pos"][:2])
         p = m["pose"]
-        print(f"{m['step']:<9}{t[0]:>9.1f},{t[1]:>6.1f}{1000 * (m['pos'][2] - scene.TABLE_TOP_Z):>13.0f}   "
+        h = scene.table_to_hole(*t)
+        print(f"{m['step']:<9}{t[0]:>9.1f},{t[1]:>6.1f}{h[0]:>6.1f},{h[1]:>5.1f}"
+              f"{1000 * (m['pos'][2] - scene.TABLE_TOP_Z):>13.0f}   "
               f"{1000 * p[0]:>8.1f},{1000 * p[1]:>7.1f},{1000 * p[2]:>7.1f}   "
               f"{p[3]:>7.3f},{p[4]:>6.3f},{p[5]:>6.3f}{1000 * m['speed'] * speed_scale:>12.0f}")
 

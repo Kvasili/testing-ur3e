@@ -2,7 +2,14 @@
   "name": "s5_p2_to_p3",
   "description": "Verification: from calibration point P2 (hole 22, 28) to P3 (hole 7, 16), the breadboard holes measured on 2026-12-15 (calibration/measurements.csv).",
   "frame": "table",
-  "units": "cm",
-  "start":  {"x": 55.0, "y": 70.0, "yaw_deg": 0.0},
-  "target": {"x": 17.5, "y": 40.0}
+  "units": "holes",
+  "start": {
+    "x": 22,
+    "y": 28,
+    "yaw_deg": 0.0
+  },
+  "target": {
+    "x": 7,
+    "y": 16
+  }
 }

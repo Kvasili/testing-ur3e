@@ -47,7 +47,9 @@ CHECK_POINTS = {
 }
 HOVER_MM = 50.0            # suggested first approach height above the table
 
-COLUMNS = ["point", "table_x_cm", "table_y_cm", "X_mm", "Y_mm", "Z_mm",
+# Bench position: either hole numbers (hole_x from the near edge, hole_y from the right
+# edge, first hole = 0, see scene.hole_to_table) or table_x_cm / table_y_cm.
+COLUMNS = ["point", "hole_x", "hole_y", "table_x_cm", "table_y_cm", "X_mm", "Y_mm", "Z_mm",
            "j1_deg", "j2_deg", "j3_deg", "j4_deg", "j5_deg", "j6_deg"]
 
 
@@ -96,7 +98,7 @@ def write_template(path: Path) -> None:
         w = csv.writer(f)
         w.writerow(COLUMNS)
         for name, (x, y) in CHECK_POINTS.items():
-            w.writerow([name, x, y] + [""] * (len(COLUMNS) - 3))
+            w.writerow([name, "", "", x, y] + [""] * (len(COLUMNS) - 5))
     print(f"Wrote {path}: fill in X/Y/Z (mm) and, if you can, the six joint angles (deg).")
 
 
@@ -106,7 +108,10 @@ def read_measurements(path: Path):
         for r in csv.DictReader(f):
             if not r.get("X_mm", "").strip():
                 continue
-            t = np.array([float(r["table_x_cm"]), float(r["table_y_cm"])]) / 100
+            if r.get("hole_x", "").strip():
+                t = scene.hole_to_table(float(r["hole_x"]), float(r["hole_y"])) / 100
+            else:
+                t = np.array([float(r["table_x_cm"]), float(r["table_y_cm"])]) / 100
             p = np.array([float(r["X_mm"]), float(r["Y_mm"]), float(r["Z_mm"])]) / 1000
             j = [r.get(f"j{i}_deg", "").strip() for i in range(1, 7)]
             q = np.radians([float(v) for v in j]) if all(j) else None
