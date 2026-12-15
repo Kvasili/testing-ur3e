@@ -30,9 +30,11 @@ TABLE_SIZE = (2.44, 1.22)        # m [estimated] 8 x 4 ft breadboard. Scan: widt
 PLATE_SIZE = 0.20                # m [estimated] square mounting plate, side
 PLATE_THICKNESS = 0.010          # m [estimated] scan says 5-10 mm; measure it
 PLATE_YAW = np.radians(23.0)     # rad [scan] plate edges vs table edges
-BASE_FROM_NEAR_EDGE = 0.154      # m [scan] base centre -> near table edge
-BASE_FROM_RIGHT_EDGE = 0.831     # m [scan] base centre -> right table edge (robot's right)
-BASE_YAW = 0.0                   # rad [verify] UR Base frame vs work frame (README sec. 3)
+# [measured] 2026-12-15: 3 breadboard holes vs pendant readings, fit RMS 0.8 mm
+# (calibration/measurements.csv, check_frames.py --fit). The scan had 0.154 / 0.831 / 0.
+BASE_FROM_NEAR_EDGE = 0.1368     # m [measured] base centre -> near table edge
+BASE_FROM_RIGHT_EDGE = 0.7884    # m [measured] base centre -> right table edge (robot's right)
+BASE_YAW = np.radians(21.82)     # rad [measured] UR Base frame vs work frame
 TABLE_TOP_Z = -PLATE_THICKNESS   # table top in the work frame
 
 BLOCK_HALF = 0.02                # m [design] 4 cm cube, as in testing-franka
@@ -78,8 +80,11 @@ TCP_OFFSET = ur3e.TCP_OFFSET
 HOME_Q = np.radians([148.4, -110.6, 112.7, -92.1, -90.0, 58.4]) - np.array([1, 0, 0, 0, 0, 0]) * BASE_YAW
 
 
-def build_spec(place_xy=None, block_xy=None) -> mujoco.MjSpec:
-    """place_xy: where to draw the green target pad; block_xy: initial cube position."""
+def build_spec(place_xy=None, block_xy=None, gripper: bool = True,
+               tool_length: float = 0.0) -> mujoco.MjSpec:
+    """place_xy: where to draw the green target pad; block_xy: initial cube position.
+    gripper=False: the arm as it is in the lab today, with no gripper; the "tcp" site is at
+    the flange, or at the tip of a pointer tool_length m long."""
     spec = mujoco.MjSpec()
     spec.modelname = "ur3e_bench"
     spec.compiler.degree = False  # all angles in this project are radians
@@ -121,10 +126,13 @@ def build_spec(place_xy=None, block_xy=None) -> mujoco.MjSpec:
 
     # Robot: UR Base frame turned by BASE_YAW in the work frame.
     w3 = ur3e.add_arm(wb, quat=[np.cos(BASE_YAW / 2), 0, 0, np.sin(BASE_YAW / 2)])
-    ur3e.add_gripper(w3)
-    ur3e.add_actuators(spec)
+    if gripper:
+        ur3e.add_gripper(w3)
+    else:
+        ur3e.add_tool(w3, tool_length)
+    ur3e.add_actuators(spec, gripper)
     for body in spec.bodies:  # the UR controller compensates gravity itself
-        if body.name.endswith("_link") or body.name in ("gripper",) + ur3e.FINGER_JOINTS:
+        if body.name.endswith("_link") or body.name in ("gripper", "tool") + ur3e.FINGER_JOINTS:
             body.gravcomp = 1.0
 
     if place_xy is not None:
@@ -144,8 +152,9 @@ def build_spec(place_xy=None, block_xy=None) -> mujoco.MjSpec:
     return spec
 
 
-def build_model(place_xy=None, block_xy=None) -> mujoco.MjModel:
-    return build_spec(place_xy, block_xy).compile()
+def build_model(place_xy=None, block_xy=None, gripper: bool = True,
+                tool_length: float = 0.0) -> mujoco.MjModel:
+    return build_spec(place_xy, block_xy, gripper, tool_length).compile()
 
 
 def reset(model: mujoco.MjModel, data: mujoco.MjData, block_xy=(0.3, 0.0), block_yaw=0.0,
@@ -156,9 +165,10 @@ def reset(model: mujoco.MjModel, data: mujoco.MjData, block_xy=(0.3, 0.0), block
     for name, qi in zip(ARM_JOINTS, q):
         data.joint(name).qpos = qi
         data.actuator(name).ctrl = qi
-    data.actuator(GRIPPER_ACTUATOR).ctrl = GRIPPER_OPEN
-    for f in ur3e.FINGER_JOINTS:
-        data.joint(f).qpos = GRIPPER_OPEN
+    if model.nu > len(ARM_ACTUATORS):  # model has the gripper
+        data.actuator(GRIPPER_ACTUATOR).ctrl = GRIPPER_OPEN
+        for f in ur3e.FINGER_JOINTS:
+            data.joint(f).qpos = GRIPPER_OPEN
     data.joint("block_joint").qpos = [block_xy[0], block_xy[1], TABLE_TOP_Z + BLOCK_HALF,
                                       np.cos(block_yaw / 2), 0, 0, np.sin(block_yaw / 2)]
     mujoco.mj_forward(model, data)

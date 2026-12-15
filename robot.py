@@ -103,7 +103,8 @@ class MujocoRobot(Robot):
         self.m, self.d, self.viewer = model, data, viewer
         self.kin = Kinematics(model)
         self.arm_act = np.array([model.actuator(a).id for a in scene.ARM_ACTUATORS])
-        self.grip_act = model.actuator(scene.GRIPPER_ACTUATOR).id
+        self.grip_act = (model.actuator(scene.GRIPPER_ACTUATOR).id
+                         if model.nu > len(scene.ARM_ACTUATORS) else None)  # None: no gripper
         self.tcp_id = model.site("tcp").id
         # Position servos: tau = kp (ctrl - q) - kv qdot. Velocity feedforward cancels the
         # -kv qdot lag, so the arm tracks a moving reference like the UR controller does.
@@ -133,6 +134,8 @@ class MujocoRobot(Robot):
 
     def gripper_opening(self) -> float:
         """Per-finger opening (m): 0 closed, scene.GRIPPER_OPEN fully open."""
+        if self.grip_act is None:
+            return 0.0
         return float(self.d.joint(scene.ur3e.FINGER_JOINTS[0]).qpos[0])
 
     # --- Robot interface --------------------------------------------------------------
@@ -168,6 +171,8 @@ class MujocoRobot(Robot):
         return True
 
     def _gripper(self, opening: float) -> None:
+        if self.grip_act is None:
+            return
         self.d.ctrl[self.grip_act] = opening
         self.step(int(self.GRIPPER_TIME / self.m.opt.timestep))
 

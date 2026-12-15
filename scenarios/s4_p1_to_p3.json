@@ -1,0 +1,8 @@
+{
+  "name": "s4_p1_to_p3",
+  "description": "Verification: from calibration point P1 (hole 16, 43) to P3 (hole 7, 16), the breadboard holes measured on 2026-12-15 (calibration/measurements.csv).",
+  "frame": "table",
+  "units": "cm",
+  "start":  {"x": 40.0, "y": 107.5, "yaw_deg": 0.0},
+  "target": {"x": 17.5, "y": 40.0}
+}

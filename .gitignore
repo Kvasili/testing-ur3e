@@ -9,3 +9,11 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .DS_Store
+
+# output of run_on_robot.py --sim
+robot_run_sim.csv
+
+# Lab recordings (may show people and the lab): never commit
+2026*.mp4
+*.MOV
+*.mov

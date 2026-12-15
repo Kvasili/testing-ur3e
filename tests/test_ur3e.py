@@ -97,7 +97,10 @@ def test_check_points_are_reachable():
 def test_ur_pose_tool_down():
     from robot import R_DOWN, rotvec, ur_pose, yaw_rot
     pose = ur_pose([0.3, 0.0, 0.1])
-    np.testing.assert_allclose(pose, [0.3, 0.0, 0.1, 0.0, np.pi, 0.0], atol=1e-9)
+    psi = scene.BASE_YAW                       # UR Base = Rz(-BASE_YAW) * work
+    np.testing.assert_allclose(pose, [0.3 * np.cos(psi), -0.3 * np.sin(psi), 0.1,
+                                      np.pi * np.sin(psi / 2), np.pi * np.cos(psi / 2), 0.0],
+                               atol=1e-9)
     for yaw in np.radians([0, 20, -45, 90]):                   # round trip through Rodrigues
         R = yaw_rot(yaw) @ R_DOWN
         v = rotvec(R)

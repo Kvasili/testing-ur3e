@@ -76,7 +76,9 @@ python run_on_robot.py                                # DRY RUN: prints the plan
 python run_on_robot.py --execute --ip 127.0.0.1      # URSim first
 python run_on_robot.py --execute                      # real robot (default IP 192.168.1.142)
 python run_on_robot.py --execute --tool-length-mm 120 --scenario s3   # with a 120 mm pointer
+mjpython run_on_robot.py --sim --scenario s4          # watch the same moves in MuJoCo first
 ```
+- **Verification scenarios:** `s4` (P1 → P3) and `s5` (P2 → P3) use the breadboard holes measured on 2026-12-15 (`calibration/measurements.csv`). The planned poses match the pendant readings at those holes within about 1 mm. At each low point, the pin should be centred over the hole.
 - **The dry run** prints every move in UR Base coordinates (mm, and Rx Ry Rz), i.e. what the pendant shows with Feature = Base. Nothing connects to the robot.
 - **With `--execute`:**
   - it asks before a slow `moveJ` to the start pose, and waits for Enter before the moves;
@@ -87,13 +89,13 @@ python run_on_robot.py --execute --tool-length-mm 120 --scenario s3   # with a 1
 - **Before running on the real arm:**
   - robot in **Remote Control** mode, speed slider 10-20 %, e-stop in hand;
   - **the start and target spots, and the path between them, clear**: the real bench isn't empty like the simulation;
-  - until the frame check (`calibration/CHECK_FRAMES.md`) has measured `BASE_YAW`, positions on the table can be several cm off.
+  - the base position and rotation were measured on 2026-12-15 (fit RMS 0.8 mm, see `NOTES.md`); the table height in the Base frame is still an estimate, so keep the air gap.
 
 ## 5. Coordinates
 
 - **Table frame (scenarios, cm):** origin at the breadboard's **near-right corner**. Near = the short edge the robot stands at; right = the robot's right when it faces into the table. **x** runs away from the robot, **y** to the robot's left. The breadboard's hole grid is a convenient ruler.
 - **Work frame (sim, m):** origin at the centre of the robot base on top of the mounting plate, **x** into the table, **y** to the left, **z** up. The table frame is a pure shift of it: x_work = x_table/100 − 0.154, y_work = y_table/100 − 0.831. The table top is at z = −0.010.
-- **UR Base frame** (what the pendant and RTDE report) = work frame turned by `BASE_YAW` about z. That angle isn't known yet.
+- **UR Base frame** (what the pendant and RTDE report) = work frame turned by `BASE_YAW` about z: **+21.82°, measured** (`calibration/measurements.csv`).
 
 **Checking the frames on the real robot:** print `calibration/frame_map.pdf` (map + checklist + record sheet) and follow [calibration/CHECK_FRAMES.md](calibration/CHECK_FRAMES.md). The operator touches five marked points with a pointer, and `python check_frames.py --fit calibration/measurements.csv --tcp-z-mm L` turns the pendant readings into `BASE_YAW`, the base position and the plate thickness for `scene.py`. `python make_frame_map.py` redraws the map.
 

@@ -44,7 +44,7 @@ Scan registration (to align the raw `.obj` again, y-up): table top at scan y = 0
 
 ## Open items / to verify on the real setup
 
-1. **`BASE_YAW`** (how the UR Base frame sits on the table), the base position and the plate thickness: follow `calibration/CHECK_FRAMES.md` (pointer on the flange, touch five marked points, `check_frames.py --fit`). The plate is turned 23°, so `BASE_YAW` is probably not 0. `HOME_Q` follows `BASE_YAW` automatically.
+1. ~~`BASE_YAW` and base position~~: measured 2026-12-15, see "Frame calibration" below. Still open: **the plate thickness / table height** in the Base frame (the three points were taken at one flange height, Z = 53 mm, not touching the table), and whether the hole counts start at the corner (a half-hole offset would shift the base position by up to 12.5 mm per axis; the rotation is not affected).
 2. Tape-measure the base centre to the near and right edges (0.154 / 0.831 m from the scan), the plate thickness and the table size. Keep `[scan]` / `[estimated]` tags in `scene.py` up to date.
 3. The gripper: model, TCP offset, stroke, force and mass. Set the payload and TCP in PolyScope to match.
 4. The cube: size and mass (4 cm / 50 g assumed).
@@ -58,6 +58,16 @@ Scan registration (to align the raw `.obj` again, y-up): table top at scan y = 0
 - **No sign flip between DH and the controller Base frame.** `Test_0/README.md` and `simulate.py` say x_robot = −x_sim; that's wrong, because `ur3.xml` already rotates its base 180°. `ur3.xml` is also a UR3 (CB3), not a UR3e (d4 and d6 differ): tool positions are up to 29 mm off for this arm.
 - **servoJ behaves like a first-order lag of ≈ 0.11 s.** `act()` steps from the measured q, so that lag sets the speed: every joint moved at ≈ 0.15 rad/s, not 0.5. `Test_0/simulate_bench.py` (their policy, our UR3e bench model, the lag modelled) matches the logged run to 0.02 rad at every instant and the final TCP to 1 mm.
 - With `BASE_YAW = 0`, GOAL puts the flange past the near table edge, about 29 cm above the plate, i.e. on the operator's side. That will move once `BASE_YAW` is measured.
+
+## Frame calibration (2026-12-15)
+
+- Data: `calibration/points-in-bench-frame.rtf`, `calibration/points-in-ur3e-frame.rtf` (lab), combined in `calibration/measurements.csv`. Bench positions were given as breadboard holes x 25 mm from the near-right corner; pendant X/Y/Z with Feature = Base and **TCP = flange** (the joint angles reproduce the readings through the DH model within 1 mm, tool pointing straight down), all at flange Z = 53 mm.
+- **P1's X and Y were swapped in the bench file** (written 43, 16 holes; the pendant reading lands on holes 15.97, 43.06). With that corrected, P2-P3 and the others agree within 1 mm. The CSV holds the corrected value (40.0, 107.5 cm).
+- Fit (`check_frames.py --fit calibration/measurements.csv`): residuals 1.1 / 0.9 / 0.3 mm, RMS 0.8 mm, no mirror. **BASE_YAW = +21.82°** (the plate is turned 23° on the scan, consistent), base centre **136.8 mm** from the near edge and **788.4 mm** from the right edge (scan said 154 / 831). Now in `scene.py`; the sim predicts all three pendant readings within ~1 mm.
+- With the old values (yaw 0) the sim was 11-14 cm off at these points. The first air-demo run on the robot (2026-12-15, video `20261215_151405.mp4`, not in git) therefore visited spots about 9-14 cm away from the intended table positions; it showed the moves are reachable and safe, not where they land. The UR Base poses for s1 changed from (46, -301) / (376, 179) mm to (-37, -263) / (447, 60) mm.
+- In that video a blue 3D-printed part with a pin (~5-6 cm, length to be confirmed) is on the flange. `run_on_robot.py` needs `--tool-length-mm` for it, otherwise all heights refer to the flange.
+- Verification scenarios `s4_p1_to_p3`, `s5_p2_to_p3` (same holes; checks the software chain end to end, not the fit). Two more points have been requested from the lab for an independent check (points not used in the fit).
+- Scripted policy unchanged (5/5, 0.8 mm); learned policy 28/30 on s1-s3 with the new base (as before), no retraining needed.
 
 ## Sim-to-real gaps
 

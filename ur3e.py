@@ -167,8 +167,20 @@ def add_gripper(wrist3: mujoco.MjsBody) -> mujoco.MjsBody:
     return g
 
 
-def add_actuators(spec: mujoco.MjSpec) -> None:
-    """Joint position servos (like UR servoj) and the gripper position actuator."""
+def add_tool(wrist3: mujoco.MjsBody, length: float = 0.0) -> mujoco.MjsBody:
+    """No gripper (the real arm today): an optional pointer of `length` m on the flange, and
+    the "tcp" site at its tip (at the flange itself for length 0)."""
+    t = wrist3.add_body(name="tool", pos=[0, DH_D[5], 0], quat=_q([1, 0, 0], -np.pi / 2))
+    t.mass, t.ipos, t.inertia = 0.01, [0, 0, 0], [1e-6] * 3
+    if length > 0:
+        _geom(t, "cyl", [0.004, length / 2], pos=[0, 0, length / 2], rgba=[0.9, 0.75, 0.1, 1],
+              collide=False)
+    t.add_site(name="tcp", pos=[0, 0, length], size=[0.006] * 3, rgba=[1, 0, 0, 0.8], group=1)
+    return t
+
+
+def add_actuators(spec: mujoco.MjSpec, gripper: bool = True) -> None:
+    """Joint position servos (like UR servoj) and, with a gripper, its position actuator."""
     for i, name in enumerate(JOINTS):
         kp = 2000 if i < 3 else 500
         a = spec.add_actuator(name=name, target=name, trntype=mujoco.mjtTrn.mjTRN_JOINT)
@@ -177,6 +189,8 @@ def add_actuators(spec: mujoco.MjSpec) -> None:
         a.forcelimited = mujoco.mjtLimited.mjLIMITED_TRUE
         a.ctrlrange = [-2 * np.pi, 2 * np.pi]
         a.ctrllimited = mujoco.mjtLimited.mjLIMITED_TRUE
+    if not gripper:
+        return
     # Both fingers mirror the left one; one actuator sets the opening per finger (m).
     spec.add_equality(type=mujoco.mjtEq.mjEQ_JOINT, name1=FINGER_JOINTS[1], name2=FINGER_JOINTS[0],
                       objtype=mujoco.mjtObj.mjOBJ_JOINT,
