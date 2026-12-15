@@ -1,0 +1,8 @@
+{
+  "name": "s2_left_to_right",
+  "description": "s1 reversed: from the robot's front-left back to its right side.",
+  "frame": "table",
+  "units": "cm",
+  "start":  {"x": 53.0, "y": 101.0, "yaw_deg": 0.0},
+  "target": {"x": 20.0, "y": 53.0}
+}

@@ -1,0 +1,11 @@
+# Raw lab photos + Scaniverse scan: the .obj header holds GPS coordinates and people are
+# visible. Never commit or publish these.
+images/
+# Copy of the scan derived by an earlier version (no longer used)
+assets/scan/
+
+# Python / OS clutter
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store

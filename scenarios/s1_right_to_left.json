@@ -1,0 +1,8 @@
+{
+  "name": "s1_right_to_left",
+  "description": "Long move across the front of the robot: from its right side to its front-left.",
+  "frame": "table",
+  "units": "cm",
+  "start":  {"x": 20.0, "y": 53.0, "yaw_deg": 0.0},
+  "target": {"x": 53.0, "y": 101.0}
+}

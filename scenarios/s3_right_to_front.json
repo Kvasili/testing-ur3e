@@ -1,0 +1,8 @@
+{
+  "name": "s3_right_to_front",
+  "description": "Short move with a turned cube: from the robot's right to just in front of it.",
+  "frame": "table",
+  "units": "cm",
+  "start":  {"x": 13.0, "y": 45.0, "yaw_deg": 20.0},
+  "target": {"x": 34.0, "y": 76.0}
+}

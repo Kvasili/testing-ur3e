@@ -1,0 +1,96 @@
+<!--
+  Simple UR3 (CB3 / e-Series share the same kinematics) for MuJoCo.
+  Link lengths follow the official UR3 DH parameters:
+    d1=0.1519  a2=-0.24365  a3=-0.21325  d4=0.11235  d5=0.08535  d6=0.0819
+  Joint order and zero position match the real robot, so a joint vector
+  from this model can be sent to the robot unchanged (and getActualQ()
+  can be put straight into qpos).
+  Geometry is simplified capsules/cylinders - good for visualisation and
+  kinematics, not for accurate contact/inertia.
+-->
+<mujoco model="ur3_simple">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81"/>
+
+  <default>
+    <joint damping="0.5" armature="0.05" range="-6.2832 6.2832"/>
+    <geom contype="0" conaffinity="0" rgba="0.75 0.78 0.82 1"/>
+    <!-- Position servos stand in for the robot's joint position control -->
+    <position kp="3000" dampratio="1" forcerange="-56 56"/>
+    <default class="small">
+      <position kp="1000" dampratio="1" forcerange="-12 12"/>
+    </default>
+  </default>
+
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.2 0.25 0.3" rgb2="0.15 0.18 0.22" width="512" height="512"/>
+    <material name="grid" texture="grid" texrepeat="8 8" reflectance="0.1"/>
+    <material name="blue" rgba="0.25 0.55 0.85 1"/>
+    <material name="dark" rgba="0.15 0.15 0.17 1"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 2.5" dir="0 0 -1" diffuse="0.9 0.9 0.9"/>
+    <geom name="floor" type="plane" size="1 1 0.05" material="grid" contype="1" conaffinity="1"/>
+
+    <!-- World frame = UR DH base frame (ROS 'base_link'). The controller's base frame
+         (used by getActualTCPPose) is this rotated 180 deg about z: x_robot=-x, y_robot=-y. -->
+    <body name="base" quat="0 0 0 1">
+      <geom type="cylinder" size="0.064 0.04" pos="0 0 0.04" material="dark"/>
+
+      <body name="shoulder_link" gravcomp="1" pos="0 0 0.1519">
+        <inertial pos="0 0 0" mass="2" diaginertia="0.005 0.005 0.004"/>
+        <joint name="shoulder_pan" axis="0 0 1"/>
+        <geom type="cylinder" size="0.045 0.06" pos="0 0 -0.03" material="blue"/>
+
+        <body name="upper_arm_link" gravcomp="1" pos="0 0.1198 0" quat="1 0 1 0">
+          <inertial pos="0 0 0.12" mass="3.4" diaginertia="0.02 0.02 0.004"/>
+          <joint name="shoulder_lift" axis="0 1 0"/>
+          <geom type="cylinder" size="0.045 0.06" quat="1 1 0 0" material="blue"/>
+          <geom type="capsule" size="0.04" fromto="0 0 0.02 0 0 0.22"/>
+
+          <body name="forearm_link" gravcomp="1" pos="0 -0.0925 0.24365">
+            <inertial pos="0 0 0.1" mass="1.3" diaginertia="0.008 0.008 0.002"/>
+            <joint name="elbow" axis="0 1 0" range="-3.1416 3.1416"/>
+            <geom type="cylinder" size="0.038 0.05" quat="1 1 0 0" material="blue"/>
+            <geom type="capsule" size="0.032" fromto="0 0 0.02 0 0 0.195"/>
+
+            <body name="wrist_1_link" gravcomp="1" pos="0 0 0.21325" quat="1 0 1 0">
+              <inertial pos="0 0.05 0" mass="0.8" diaginertia="0.001 0.001 0.001"/>
+              <joint name="wrist_1" axis="0 1 0"/>
+              <geom type="cylinder" size="0.032 0.045" quat="1 1 0 0" pos="0 0.06 0" material="blue"/>
+
+              <body name="wrist_2_link" gravcomp="1" pos="0 0.08505 0">
+                <inertial pos="0 0 0.05" mass="0.8" diaginertia="0.001 0.001 0.001"/>
+                <joint name="wrist_2" axis="0 0 1"/>
+                <geom type="cylinder" size="0.032 0.04" pos="0 0 0.045" material="blue"/>
+
+                <body name="wrist_3_link" gravcomp="1" pos="0 0 0.08535">
+                  <inertial pos="0 0.07 0" mass="0.35" diaginertia="0.0003 0.0003 0.0003"/>
+                  <joint name="wrist_3" axis="0 1 0"/>
+                  <geom type="cylinder" size="0.032 0.035" quat="1 1 0 0" pos="0 0.04 0" material="dark"/>
+                  <!-- Tool flange (TCP with zero tool offset) -->
+                  <site name="tcp" pos="0 0.0819 0" quat="-1 1 0 0" size="0.008" rgba="1 0.3 0.2 1"/>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+
+    <!-- Goal marker (moved by simulate.py) -->
+    <body name="goal" mocap="true" pos="0.3 0 0.3">
+      <geom type="sphere" size="0.015" rgba="0.2 0.9 0.3 0.6"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="a_shoulder_pan"  joint="shoulder_pan"/>
+    <position name="a_shoulder_lift" joint="shoulder_lift"/>
+    <position name="a_elbow"         joint="elbow"/>
+    <position name="a_wrist_1"       joint="wrist_1" class="small"/>
+    <position name="a_wrist_2"       joint="wrist_2" class="small"/>
+    <position name="a_wrist_3"       joint="wrist_3" class="small"/>
+  </actuator>
+</mujoco>
