@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-15. For how to run things see [README.md](README.md); for measurements, findings and their history see [NOTES.md](NOTES.md).
 
+Location: `~/Documents/postdoc/Claude_tutorial/testing-ur3e`. This is its own folder since 2026-12-15; it used to sit inside `mujoco-lab`. Repo conventions for Claude are in [CLAUDE.md](CLAUDE.md).
+
 ## Goal and direction
 - **The pipeline:** calibrate the MuJoCo model of the lab's UR3e bench to the real robot as accurately as possible, then run a simple **scripted** pick-and-place policy (`ur3e_bench/policy.py`) on the real arm with `run_on_robot.py`. The same code runs in sim and on hardware.
 - **The learned policy** (`learning/`) is a side experiment, not what runs on the robot. Don't retrain it unless asked.
@@ -52,4 +54,4 @@ Last updated: 2026-12-15. For how to run things see [README.md](README.md); for 
 - Lab values live at the top of `ur3e_bench/scene.py`, tagged [measured] / [scan] / [estimated] / [lab]. Keep new ones there.
 - `policy.py` uses only the `Robot` interface: no MuJoCo calls in it.
 - The user's environment is conda env `claude-work` (`~/miniconda3/envs/claude-work/bin/python`). On macOS the viewer needs `mjpython`.
-- To show the user a simulation, open it in a new Terminal window: `osascript -e 'tell application "Terminal" to do script "cd <repo> && ~/miniconda3/envs/claude-work/bin/mjpython ..."'`.
+- To show the user a simulation, open it in a new Terminal window: `osascript -e 'tell application "Terminal" to do script "cd ~/Documents/postdoc/Claude_tutorial/testing-ur3e && ~/miniconda3/envs/claude-work/bin/mjpython ..."'`.
