@@ -2,7 +2,7 @@
 
 The policy works in the simulation's **work frame**: origin at the robot base centre, x away from the near table edge, y to the robot's left, z up. The real robot reports and takes positions in its own **UR Base frame**, and the scenarios are in the **table frame** (cm from the near-right corner). This check measures how the three frames really sit, so that a point in the sim lands on the same spot of the real table.
 
-Print `frame_map.pdf`: page 1 is the map, page 2 the checklist and a record sheet. `python check_frames.py --points` prints the same expected values.
+Print `frame_map.pdf`: page 1 is the map, page 2 the checklist and a record sheet. `python tools/check_frames.py --points` prints the same expected values.
 
 ## What the sim assumes (scene.py) and what this check measures
 
@@ -47,9 +47,9 @@ With read-only RTDE or MCP access, `getActualTCPPose()` (metres) and `getActualQ
 ## Step 3: fit and update the simulation
 
 ```
-python check_frames.py --template          # creates calibration/measurements.csv
+python tools/check_frames.py --template          # creates calibration/measurements.csv
 # fill in X_mm, Y_mm, Z_mm and j1..j6_deg
-python check_frames.py --fit calibration/measurements.csv --tcp-z-mm L
+python tools/check_frames.py --fit calibration/measurements.csv --tcp-z-mm L
 ```
 
 The fit finds the rotation and shift between the table points and the pendant readings. It prints:
@@ -69,9 +69,9 @@ The fit finds the rotation and shift between the table points and the pendant re
   - **Tens of mm**: wrong pointer length L, or a different TCP active.
 
 Then:
-1. Put the four values into the lab-values block at the top of `scene.py` and change their tags to `[measured]`. `HOME_Q` adjusts itself to `BASE_YAW`.
-2. Run `python check_frames.py --points` again. The "sim expected" values should now match the readings to within the residual.
-3. Rerun `python -m pytest`, `python make_table_map.py` and `python make_frame_map.py`.
+1. Put the four values into the lab-values block at the top of `ur3e_bench/scene.py` and change their tags to `[measured]`. `HOME_Q` adjusts itself to `BASE_YAW`.
+2. Run `python tools/check_frames.py --points` again. The "sim expected" values should now match the readings to within the residual.
+3. Rerun `python -m pytest`, `python tools/make_table_map.py` and `python tools/make_frame_map.py`.
 4. Rerun both policies (`run_experiment.py --policy scripted / learned`). Retrain if the learned one gets worse; the base position moves the scenarios relative to the robot.
 
 ## Step 4 (later, once `URRobot` exists): dry run

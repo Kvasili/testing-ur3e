@@ -9,8 +9,13 @@
                   A4 landscape, meant to be printed and taken to the robot. Rerun after
                   changing scene.py or the check points.
 
-    @Usage:  python make_frame_map.py
+    @Usage:  python tools/make_frame_map.py
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root: ur3e_bench, learning, tools
 
 import datetime
 
@@ -22,9 +27,9 @@ import numpy as np
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle
 
-import check_frames as cf
-import scenario
-import scene
+from tools import check_frames as cf
+from ur3e_bench import scenario
+from ur3e_bench import scene
 
 DETAIL = (-8, 75, -8, 134)   # table x lo, hi, y lo, hi (cm) of the detail map
 PDF = cf.CALIB_DIR / "frame_map.pdf"
@@ -244,8 +249,8 @@ CHECKLIST = [
         "Retract up before moving on. (With RTDE / MCP read-only access: getActualTCPPose and getActualQ give the same.)",
     ]),
     ("Step 3: fit and update the sim", [
-        "python check_frames.py --template, fill calibration/measurements.csv, then",
-        "python check_frames.py --fit calibration/measurements.csv --tcp-z-mm L",
+        "python tools/check_frames.py --template, fill calibration/measurements.csv, then",
+        "python tools/check_frames.py --fit calibration/measurements.csv --tcp-z-mm L",
         "RMS < 2 mm: good. 2-5 mm: check marks. > 5 mm: a point is wrong, re-measure it. Mirror warning: see step 1.",
         "Copy BASE_YAW, BASE_FROM_NEAR_EDGE / RIGHT_EDGE and PLATE_THICKNESS into scene.py (tag [measured]),",
         "+rerun --points (sim error ~ residual now), the tests, make_table_map.py / make_frame_map.py, both policies.",

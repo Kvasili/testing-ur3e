@@ -30,9 +30,9 @@
 import mujoco
 import numpy as np
 
-import scenario
-import scene
-from robot import Kinematics
+from ur3e_bench import scenario
+from ur3e_bench import scene
+from ur3e_bench.robot import Kinematics
 
 CONTROL_DT = 0.1        # s, 10 Hz
 MAX_STEP = 0.02         # m per step at |action| = 1

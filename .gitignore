@@ -10,10 +10,11 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 
-# output of run_on_robot.py --sim
-robot_run_sim.csv
+# simulated runs of run_on_robot.py --sim (real-robot logs in logs/ are kept)
+logs/sim_*
 
-# Lab recordings (may show people and the lab): never commit
+# Lab recordings (may show people and the lab): never commit. Keep them in media/private/.
+media/private/
 2026*.mp4
 *.MOV
 *.mov

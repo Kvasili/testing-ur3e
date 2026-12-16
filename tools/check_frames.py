@@ -18,21 +18,25 @@
 
                   Procedure: calibration/CHECK_FRAMES.md.
 
-    @Usage:  python check_frames.py --points
-             python check_frames.py --template
-             python check_frames.py --fit calibration/measurements.csv --tcp-z-mm 120
+    @Usage:  python tools/check_frames.py --points
+             python tools/check_frames.py --template
+             python tools/check_frames.py --fit calibration/measurements.csv --tcp-z-mm 120
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root: ur3e_bench, learning, tools
 
 import argparse
 import csv
-from pathlib import Path
 
 import numpy as np
 
-import scene
-import ur3e
+from ur3e_bench import scene
+from ur3e_bench import ur3e
 
-CALIB_DIR = Path(__file__).resolve().parent / "calibration"
+CALIB_DIR = Path(__file__).resolve().parents[1] / "calibration"
 TEMPLATE = CALIB_DIR / "measurements.csv"
 
 # Points to mark on the table (table frame, cm from the near-right corner). Spread around

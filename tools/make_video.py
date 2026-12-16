@@ -5,21 +5,25 @@
                   every 1/FPS s of simulated time, so the video plays in real time.
                   Needs imageio + imageio-ffmpeg (pip install imageio imageio-ffmpeg).
 
-    @Usage:  python make_video.py                                  # learned policy, s1 s2 s3
-             python make_video.py --policy scripted --scenarios s1 --out s1.mp4
-             python make_video.py --width 1920 --height 1080
+    @Usage:  python tools/make_video.py                                  # learned policy, s1 s2 s3
+             python tools/make_video.py --policy scripted --scenarios s1 --out s1.mp4
+             python tools/make_video.py --width 1920 --height 1080
 """
 
-import argparse
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root: ur3e_bench, learning, tools
+
+import argparse
 
 import imageio.v2 as imageio
 import mujoco
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-import scenario
-import scene
+from ur3e_bench import scenario
+from ur3e_bench import scene
 from run_experiment import WEIGHTS, learned_trial, scripted_trial
 
 FPS = 30
@@ -72,15 +76,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--policy", choices=["scripted", "learned"], default="learned")
     ap.add_argument("--scenarios", nargs="+", default=["s1", "s2", "s3"])
-    ap.add_argument("--out", default="ur3e_pick_place.mp4")
+    ap.add_argument("--out", default=str(Path(__file__).resolve().parents[1] / "media" / "ur3e_pick_place.mp4"))
     ap.add_argument("--width", type=int, default=1280)
     ap.add_argument("--height", type=int, default=720)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
     if args.policy == "learned":
-        from env import PickPlaceEnv
-        from mlp import MLP
+        from learning.env import PickPlaceEnv
+        from learning.mlp import MLP
         net = MLP.load(WEIGHTS)
     label = {"learned": "learned policy (trained in simulation)",
              "scripted": "scripted policy"}[args.policy]

@@ -16,20 +16,24 @@
                   Runs on CPU in a few minutes. The result is used by
                   `run_experiment.py --policy learned`.
 
-    @Usage:  python train_policy.py                          # all scenarios
-             python train_policy.py --scenario s1            # one start/target pair
-             python train_policy.py --demos 80 --rounds 12 --eval 100 --out policies/my.npz
+    @Usage:  python learning/train_policy.py                          # all scenarios
+             python learning/train_policy.py --scenario s1            # one start/target pair
+             python learning/train_policy.py --demos 80 --rounds 12 --eval 100 --out learning/policies/my.npz
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root: ur3e_bench, learning, tools
 
 import argparse
 import time
-from pathlib import Path
 
 import numpy as np
 
-import scenario
-from env import ACT_DIM, FEATURE_DIM, PickPlaceEnv, expert_action, features
-from mlp import MLP
+from ur3e_bench import scenario
+from learning.env import ACT_DIM, FEATURE_DIM, PickPlaceEnv, expert_action, features
+from learning.mlp import MLP
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_OUT = HERE / "policies" / "ur3e_pick_place.npz"

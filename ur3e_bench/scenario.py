@@ -27,9 +27,9 @@ from pathlib import Path
 
 import numpy as np
 
-import scene
+from ur3e_bench import scene
 
-SCENARIO_DIR = Path(__file__).resolve().parent / "scenarios"
+SCENARIO_DIR = Path(__file__).resolve().parents[1] / "scenarios"
 EDGE_MARGIN_CM = 4.0       # cube centre must stay this far inside the table edges
 # m from the base axis: inside REACH_MIN a turned cube would overlap the mounting plate
 # (corners at 0.14 m); beyond REACH_MAX top-down grasps fail (see the table map).

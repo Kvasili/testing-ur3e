@@ -24,14 +24,14 @@ import mujoco
 import mujoco.viewer
 import numpy as np
 
-import scenario
-import scene
-from policy import pick_and_place
-from robot import MujocoRobot
+from ur3e_bench import scenario
+from ur3e_bench import scene
+from ur3e_bench.policy import pick_and_place
+from ur3e_bench.robot import MujocoRobot
 
 SUCCESS_TOL = 0.015   # m, same as env.SUCCESS_TOL
 SCENARIO = "s1_right_to_left"  # default: a name in scenarios/, a unique prefix, or a .json path
-WEIGHTS = Path(__file__).resolve().parent / "policies" / "ur3e_pick_place.npz"
+WEIGHTS = Path(__file__).resolve().parent / "learning" / "policies" / "ur3e_pick_place.npz"
 
 
 class RealTimeViewer:
@@ -74,7 +74,7 @@ def scripted_trial(model, data, viewer, rng, randomize, sc) -> dict:
 
 
 def learned_trial(env, net, seed) -> dict:
-    from env import features
+    from learning.env import features
     obs, _ = env.reset(seed=seed)
     start = env.data.body("block").xpos[:2].copy()
     w, x, y, z = env.data.body("block").xquat
@@ -135,10 +135,10 @@ def main():
     print(f"  policy: {args.policy}")
 
     if args.policy == "learned":
-        from env import PickPlaceEnv
-        from mlp import MLP
+        from learning.env import PickPlaceEnv
+        from learning.mlp import MLP
         if not Path(args.weights).exists():
-            raise SystemExit(f"No trained policy at {args.weights}. Run: python train_policy.py")
+            raise SystemExit(f"No trained policy at {args.weights}. Run: python learning/train_policy.py")
         net = MLP.load(args.weights)
         print(f"  weights: {args.weights} (trained on {', '.join(net.meta.get('scenarios', []))})")
         env = PickPlaceEnv([sc.name], randomize=args.randomize)

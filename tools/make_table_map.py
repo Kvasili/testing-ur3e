@@ -6,8 +6,13 @@
                   (squares = cube starts, rings = targets). Rerun after changing scenarios
                   or scene.py.
 
-    @Usage:  python make_table_map.py
+    @Usage:  python tools/make_table_map.py
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root: ur3e_bench, learning, tools
 
 import matplotlib
 
@@ -16,8 +21,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle, Polygon, Rectangle
 
-import scenario
-import scene
+from ur3e_bench import scenario
+from ur3e_bench import scene
 
 OUT = scenario.SCENARIO_DIR / "table_map.png"
 VIEW_X = (-0.16, 0.56)   # work-frame x range shown (m)
@@ -86,7 +91,7 @@ def main():
     ax.set_aspect("equal")
     fig.tight_layout()
     fig.savefig(OUT, dpi=130)
-    print(f"Wrote {OUT.relative_to(scene.HERE)}")
+    print(f"Wrote {OUT.relative_to(scene.ROOT)}")
 
 
 if __name__ == "__main__":

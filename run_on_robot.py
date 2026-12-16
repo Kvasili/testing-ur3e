@@ -38,15 +38,14 @@ from pathlib import Path
 
 import numpy as np
 
-import scenario
-import scene
-from policy import pick_and_place
-from robot import MujocoRobot, Robot, ur_pose
+from ur3e_bench import scenario
+from ur3e_bench import scene
+from ur3e_bench.policy import pick_and_place
+from ur3e_bench.robot import MujocoRobot, Robot, ur_pose
 
 ROBOT_IP = "192.168.1.142"   # the lab's UR3e (override with --ip, e.g. 127.0.0.1 for URSim)
 REACH = (0.15, 0.48)         # m, allowed horizontal distance of the tool tip from the base axis
-LOG = Path(__file__).resolve().parent / "robot_run.csv"
-SIM_LOG = Path(__file__).resolve().parent / "robot_run_sim.csv"
+LOG_DIR = Path(__file__).resolve().parent / "logs"   # robot_run_<scenario>_<time>.csv per run
 
 
 class PlanRobot(Robot):
@@ -159,9 +158,7 @@ def run_sim(args, sc, cube):
         ok = pick_and_place(run, "block", sc.target_xy, scene.BLOCK_HALF, scene.TABLE_TOP_Z)
         print(f"{'finished' if ok else 'STOPPED'}: {data.time - t0:.1f} s of robot time")
         if run.moves:
-            global LOG
-            LOG = SIM_LOG
-            save_log(run.moves)
+            save_log(run.moves, f"sim_robot_run_{sc.name}")
 
     if args.no_viewer:
         demo(None)
@@ -190,8 +187,10 @@ def print_plan(moves, speed_scale):
               f"{p[3]:>7.3f},{p[4]:>6.3f},{p[5]:>6.3f}{1000 * m['speed'] * speed_scale:>12.0f}")
 
 
-def save_log(moves):
-    with open(LOG, "w", newline="") as f:
+def save_log(moves, name):
+    LOG_DIR.mkdir(exist_ok=True)
+    path = LOG_DIR / f"{name}_{time.strftime('%Y%m%d_%H%M%S')}.csv"
+    with open(path, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["step", "planned_x", "planned_y", "planned_z", "planned_rx", "planned_ry",
                     "planned_rz", "actual_x", "actual_y", "actual_z", "error_mm"])
@@ -199,7 +198,7 @@ def save_log(moves):
             a = m["actual"] or [np.nan] * 6
             err = 1000 * np.linalg.norm(np.array(a[:3]) - m["pose"][:3]) if m["actual"] else np.nan
             w.writerow([m["step"], *np.round(m["pose"], 5), *np.round(a[:3], 5), round(err, 2)])
-    print(f"saved {LOG.name}")
+    print(f"saved logs/{path.name}")
 
 
 def main():
@@ -245,7 +244,7 @@ def main():
         return
 
     # 2. Real robot.
-    from robot import URRobot
+    from ur3e_bench.robot import URRobot
     print(f"\nConnecting to {args.ip} ...")
     ur = URRobot(args.ip, cube, tool_length=args.tool_length_mm / 1000, speed_scale=args.speed_scale)
     run = AirDemo(ur, args.air_gap, args.min_clearance)
@@ -269,7 +268,7 @@ def main():
     finally:
         ur.close()
         if run.moves:
-            save_log(run.moves)
+            save_log(run.moves, f"robot_run_{sc.name}")
 
 
 if __name__ == "__main__":

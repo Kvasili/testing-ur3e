@@ -31,7 +31,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.append(str(HERE.parent))            # testing-ur3e modules (scene, ur3e)
-import scene  # noqa: E402
+from ur3e_bench import scene  # noqa: E402
 
 # Load Test_0/policy.py explicitly: testing-ur3e has its own, different policy.py.
 _spec = importlib.util.spec_from_file_location("test0_policy", HERE / "policy.py")

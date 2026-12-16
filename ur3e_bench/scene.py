@@ -19,9 +19,9 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-import ur3e
+from ur3e_bench import ur3e
 
-HERE = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]   # repo root
 # --- Lab layout (scan 2026-12-08). [scan] = measured on the scan (~1 cm), ---------------
 # --- [estimated] = inferred, [verify] = unknown until checked on the real robot ---------
 TABLE_TOP_ABOVE_FLOOR = 0.95     # m [scan] floor -> breadboard top

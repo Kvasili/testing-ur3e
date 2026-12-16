@@ -16,7 +16,7 @@ from abc import ABC, abstractmethod
 import mujoco
 import numpy as np
 
-import scene
+from ur3e_bench import scene
 
 # TCP orientation "pointing down, yaw 0": z down, fingers (y) along work y, x = y cross z.
 R_DOWN = np.array([[-1.0, 0, 0], [0, 1, 0], [0, 0, -1]])

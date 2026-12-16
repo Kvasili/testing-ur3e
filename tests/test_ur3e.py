@@ -4,12 +4,12 @@ import mujoco
 import numpy as np
 import pytest
 
-import scenario
-import scene
-import ur3e
-from env import PickPlaceEnv, expert_action
-from policy import pick_and_place
-from robot import Kinematics, MujocoRobot
+from ur3e_bench import scenario
+from ur3e_bench import scene
+from ur3e_bench import ur3e
+from learning.env import PickPlaceEnv, expert_action
+from ur3e_bench.policy import pick_and_place
+from ur3e_bench.robot import Kinematics, MujocoRobot
 
 
 @pytest.fixture(scope="module")
@@ -77,7 +77,7 @@ def test_expert_solves_randomised_episodes():
 
 
 def test_frame_fit_recovers_base_pose():
-    import check_frames as cf
+    from tools import check_frames as cf
     yaw, base = np.radians(23.4), np.array([0.158, 0.826])     # "true" robot placement
     T = np.array(list(cf.CHECK_POINTS.values())) / 100
     meas = (T - base) @ cf.rot2(-yaw).T                        # UR Base = Rz(-yaw)(table - base)
@@ -89,13 +89,13 @@ def test_frame_fit_recovers_base_pose():
 
 
 def test_check_points_are_reachable():
-    import check_frames as cf
+    from tools import check_frames as cf
     for t in cf.CHECK_POINTS.values():
         scenario.check_position("check point", t)
 
 
 def test_ur_pose_tool_down():
-    from robot import R_DOWN, rotvec, ur_pose, yaw_rot
+    from ur3e_bench.robot import R_DOWN, rotvec, ur_pose, yaw_rot
     pose = ur_pose([0.3, 0.0, 0.1])
     psi = scene.BASE_YAW                       # UR Base = Rz(-BASE_YAW) * work
     np.testing.assert_allclose(pose, [0.3 * np.cos(psi), -0.3 * np.sin(psi), 0.1,
@@ -140,7 +140,7 @@ def test_calibration_points_match_pendant():
     """The measured holes, through scene.py's calibration, land on the pendant readings."""
     import csv
     from pathlib import Path
-    from robot import ur_pose
+    from ur3e_bench.robot import ur_pose
     path = Path(__file__).resolve().parents[1] / "calibration" / "measurements.csv"
     for r in csv.DictReader(open(path)):
         w = scene.table_to_base(*scene.hole_to_table(float(r["hole_x"]), float(r["hole_y"])))

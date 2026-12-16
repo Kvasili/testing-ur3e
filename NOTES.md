@@ -1,5 +1,7 @@
 # testing-ur3e: technical notes
 
+Code locations (since 2026-12-15): core modules (`ur3e.py`, `scene.py`, `robot.py`, `policy.py`, `scenario.py`) are in `ur3e_bench/`, the learned policy (`env.py`, `mlp.py`, `train_policy.py`) in `learning/`, helper scripts in `tools/`. Current status: [HANDOFF.md](HANDOFF.md).
+
 ## Lab material (2026-12-08 / 12-10 / 12-11)
 
 - `images/WhatsApp Image *.jpeg`: photos of the arm. The label reads **UR3e**, production date 07 Aug 2020, 11.2 kg, payload 3 kg, reach 500 mm. Two of the photos are identical. No gripper is mounted. There's a hexagonal 3D-printed part on the flange and pneumatic tubing along the arm.
