@@ -20,7 +20,7 @@ testing-ur3e/
 │   ├── robot.py           Robot interface, MujocoRobot (sim), URRobot (real arm, ur_rtde)
 │   ├── policy.py          scripted pick-and-place (only uses the Robot interface)
 │   └── scenario.py        loads scenarios/*.json (cm or breadboard holes)
-├── scenarios/           s1-s3 (cm), s4-s5 (measured holes), table_map.png
+├── scenarios/           s1-s3 (cm), s4-s5 (measured holes), s6 (proposed control holes), table_map.png
 ├── calibration/         frame-check procedure, printable map, measurements.csv, lab's raw notes
 ├── tools/               check_frames.py (calibration fit), make_frame_map.py, make_table_map.py,
 │                        make_video.py (sim MP4), replay_run.py (replay a real run / side by side)
@@ -85,6 +85,7 @@ A trial succeeds if the cube ends up resting on the table within 1.5 cm of the t
 | `s3_right_to_front` | (13, 45) cm, cube turned 20° | (34, 76) cm | short move with a turned cube |
 | `s4_p1_to_p3` | hole (16, 43) = P1 | hole (7, 16) = P3 | **verification on measured holes** |
 | `s5_p2_to_p3` | hole (22, 28) = P2 | hole (7, 16) = P3 | **verification on measured holes** |
+| `s6_p4_to_p5` | hole (17, 20) = P4 | hole (21, 37) = P5 | **independent check on proposed control holes (not in the fit)** |
 
 **Your own scenario:** copy a file in `scenarios/` and change the numbers (`"units": "cm"` or `"holes"`). Redraw the map with `python tools/make_table_map.py`. The loader refuses positions off the table or outside the arm's top-down reach (0.19-0.46 m from the base axis).
 

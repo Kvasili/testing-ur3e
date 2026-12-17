@@ -143,6 +143,8 @@ def test_calibration_points_match_pendant():
     from ur3e_bench.robot import ur_pose
     path = Path(__file__).resolve().parents[1] / "calibration" / "measurements.csv"
     for r in csv.DictReader(open(path)):
+        if not r["X_mm"].strip():                # point planned, no pendant reading yet
+            continue
         w = scene.table_to_base(*scene.hole_to_table(float(r["hole_x"]), float(r["hole_y"])))
         pose = ur_pose([w[0], w[1], float(r["Z_mm"]) / 1000])
         assert np.hypot(pose[0] * 1000 - float(r["X_mm"]), pose[1] * 1000 - float(r["Y_mm"])) < 3

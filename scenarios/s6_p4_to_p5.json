@@ -1,0 +1,15 @@
+{
+  "name": "s6_p4_to_p5",
+  "description": "Independent check: from proposed control point P4 (hole 17, 20) to P5 (hole 21, 37). Not used in the frame fit; they replace the lab's (21, 16) and (26, 39), which are ~0.55 m from the base, at the arm's limit (2026-12-17).",
+  "frame": "table",
+  "units": "holes",
+  "start": {
+    "x": 17,
+    "y": 20,
+    "yaw_deg": 0.0
+  },
+  "target": {
+    "x": 21,
+    "y": 37
+  }
+}

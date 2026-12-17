@@ -1,6 +1,6 @@
 # HANDOFF: where the project stands (read this first in a new session)
 
-Last updated: 2026-12-15. For how to run things see [README.md](README.md); for measurements, findings and their history see [NOTES.md](NOTES.md).
+Last updated: 2026-12-17. For how to run things see [README.md](README.md); for measurements, findings and their history see [NOTES.md](NOTES.md).
 
 Location: `~/Documents/postdoc/Claude_tutorial/testing-ur3e`. This is its own folder since 2026-12-15; it used to sit inside `mujoco-lab`. Repo conventions for Claude are in [CLAUDE.md](CLAUDE.md).
 
@@ -37,6 +37,7 @@ Location: `~/Documents/postdoc/Claude_tutorial/testing-ur3e`. This is its own fo
 ## Waiting for the lab
 - **Results of s4 / s5 on the robot:** the logs (`logs/robot_run_*.csv`), photos from above, a video. At each low point the pin should be centred over the hole: a few mm off is good, 1 cm or more means something is wrong.
 - **Two extra control points**, requested by the user (hole numbers + pendant X/Y/Z, and whether the reading is for the flange or the pin tip). **First** compare them with the model's prediction: that's the independent accuracy check, since they weren't used in the fit. Only then add them to `calibration/measurements.csv` and refit. They need to be 0.19-0.46 m from the base and away from P1-P3.
+  - **2026-12-17:** holes P4 (21, 16) and P5 (26, 39) were added to `measurements.csv`, without readings. Both are about 0.55 m from the base, at the arm's limit: the elbow is only about 20-26° from straight at the low point, and at about 200 mm height the arm can't reach them at all. The user chose reachable replacements, 20+ cm from P1-P3: **P4 = hole (17, 20)** and **P5 = hole (21, 37)**. They are on `calibration/frame_map.png` (`PROPOSED` in `tools/make_frame_map.py`), and scenario **`s6_p4_to_p5`** moves between them. Dry run and sim pass (lowest flange Z 60 / 65 mm; predicted pendant X, Y: P4 160, -375 mm, P5 411, -18 mm). `measurements.csv` now lists P4 (17, 20) and P5 (21, 37), still without readings (the fit skips them until the lab fills them in).
 - **Table height:** one pendant reading with the pin tip just touching the table. That gives `PLATE_THICKNESS` / `TABLE_TOP_Z`, which are still estimates (table top assumed at Z = -10 mm in Base).
 - **Pin length** (flange face to tip). With it, runs use `--tool-length-mm <L>` and can go lower with `--air-gap 0.01`.
 - **Later:** a gripper (CAD or a real one), its TCP and the cube size, so that `policy.py` can do a real grasp.

@@ -1,6 +1,7 @@
 """
     @Description: Draws the coordinate-frame map of the UR3e table for the lab, from the
-                  values in scene.py and the check points in check_frames.py:
+                  values in scene.py, the measured points in calibration/measurements.csv
+                  and the proposed control points in PROPOSED below:
                     calibration/frame_map.pdf  page 1: whole table + working area with the
                                                table, work (sim) and UR Base frames, the
                                                measured distances and the check points;
@@ -17,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # repo root: ur3e_bench, learning, tools
 
+import csv
 import datetime
 
 import matplotlib
@@ -39,6 +41,26 @@ RED, GREEN, BLUE = "#d62728", "#2ca02c", "#1f5fbf"
 TW, TL = scene.TABLE_SIZE[1] * 100, scene.TABLE_SIZE[0] * 100   # table width, length (cm)
 BASE = scene.base_to_table(0, 0)                                  # base centre, table cm
 BASE_R_CM = 6.4                                                   # UR3e base radius
+# Proposed control points (hole_x, hole_y), reachable replacements for the lab's P4 (21, 16)
+# and P5 (26, 39), which are ~0.55 m from the base, at the arm's limit. Not used in the fit.
+PROPOSED = {"P4": (17, 20), "P5": (21, 37)}
+LABEL_SHIFT = {"P5": (0.0, 8.0)}   # table cm, moves a label clear of its neighbours
+
+
+def map_points():
+    """[(name, (hole_x, hole_y), table cm, pendant X/Y mm, measured?)]: the points in
+    measurements.csv that have a pendant reading, then PROPOSED with the sim's prediction."""
+    pts = []
+    with open(cf.TEMPLATE, newline="") as f:
+        for r in csv.DictReader(f):
+            if r["X_mm"].strip() and r["hole_x"].strip():
+                h = (int(r["hole_x"]), int(r["hole_y"]))
+                pts.append((r["point"], h, scene.hole_to_table(*h),
+                            (float(r["X_mm"]), float(r["Y_mm"])), True))
+    for name, h in PROPOSED.items():
+        t = scene.hole_to_table(*h)
+        pts.append((name, h, t, tuple(cf.expected_base_xy(t) * 1000), False))
+    return pts
 
 
 def P(x_cm, y_cm):
@@ -132,8 +154,7 @@ def detail(ax):
     robot(ax)
     for r in (scenario.REACH_MIN * 100, scenario.REACH_MAX * 100):
         ax.add_patch(Circle(P(*BASE), r, fill=False, ls="--", ec=BLUE, lw=0.8, zorder=2))
-    ax.text(*P(BASE[0] + 47.5, BASE[1] + 3), "top-down reach 19-46 cm", color=BLUE, fontsize=7,
-            ha="center", rotation=0)
+    ax.plot([], [], ls="--", lw=0.8, color=BLUE, label="top-down reach 19-46 cm")
 
     # frames: table (corner), work (= sim world), UR Base (assumed)
     frame(ax, (0, 0), 0, 12, RED, GREEN, names=("x", "y"), off=3)
@@ -149,7 +170,7 @@ def detail(ax):
             fontsize=7.5, ha="center", va="top", weight="bold",
             bbox=dict(fc="white", ec="none", pad=0.5, alpha=0.85), zorder=7)
     ax.text(*P(BASE[0] + 23, BASE[1] - 2),
-            f"$X_{{UR}}$  UR Base frame (pendant / RTDE)\n       ASSUMED BASE_YAW = {np.degrees(yaw):.0f}°: VERIFY",
+            f"$X_{{UR}}$  UR Base frame (pendant / RTDE)\n       BASE_YAW = {np.degrees(yaw):.2f}° [measured]",
             fontsize=7.5, ha="left", va="center", color=BLUE, weight="bold",
             bbox=dict(fc="white", ec="none", pad=0.5, alpha=0.85), zorder=7)
     ax.text(*P(xhi - 2.5, yhi - 2), "z points up in all frames.  Yaw + = counter-clockwise seen from above.",
@@ -159,14 +180,14 @@ def detail(ax):
     # measured distances
     by = BASE[1]
     dim(ax, (0, by), (BASE[0], by), "", color="k")
-    ax.text(*P(BASE[0] / 2 + 3, by + 1.2), f"{scene.BASE_FROM_NEAR_EDGE * 1000:.0f} mm\n[scan]",
+    ax.text(*P(BASE[0] / 2 + 3, by + 1.2), f"{scene.BASE_FROM_NEAR_EDGE * 1000:.1f} mm\n[measured]",
             fontsize=7.5, ha="right", va="center", bbox=dict(fc="white", ec="none", pad=0.5), zorder=6)
     ax.plot(*zip(P(BASE[0], by), P(2.5, by)), color="k", lw=0.6, ls=":")
-    dim(ax, (2.5, 0), (2.5, by), f"{scene.BASE_FROM_RIGHT_EDGE * 1000:.0f} mm  (base centre to right edge) [scan]",
+    dim(ax, (2.5, 0), (2.5, by), f"{scene.BASE_FROM_RIGHT_EDGE * 1000:.1f} mm  (base centre to right edge) [measured]",
         color="k", fs=7.5)
     dim(ax, (2.5, by), (2.5, TW), f"{(scene.TABLE_SIZE[1] - scene.BASE_FROM_RIGHT_EDGE) * 1000:.0f} mm",
         color="k", fs=7.5)
-    ax.text(*P(BASE[0] - 9, by - 13), f"plate {scene.PLATE_SIZE * 100:.0f} cm,\nturned "
+    ax.text(*P(BASE[0] - 6, by - 17), f"plate {scene.PLATE_SIZE * 100:.0f} cm,\nturned "
             f"{np.degrees(scene.PLATE_YAW):.0f}°", fontsize=7, ha="center", va="top", color="0.25")
     ax.text(*P(-1.5, -1), "near-right corner (origin)", fontsize=7, ha="right", va="top")
 
@@ -178,13 +199,18 @@ def detail(ax):
                     mec="0.55", zorder=4)
     ax.plot([], [], "s", mfc="none", mec="0.55", label="scenario cube starts")
     ax.plot([], [], "o", mfc="none", mec="0.55", label="scenario targets")
-    for name, t in cf.CHECK_POINTS.items():
-        ax.plot(*P(*t), marker="+", ms=16, mew=2.2, color="#8a2be2", zorder=8)
-        X, Y = cf.expected_base_xy(t) * 1000
-        ax.text(*P(t[0] + 2.2, t[1]), f"{name} ({t[0]:.0f}, {t[1]:.0f}) cm\nsim: X {X:.0f}, Y {Y:.0f} mm",
-                fontsize=7, ha="center", va="bottom", color="#5b1a99", weight="bold",
+    MEAS, PROP = ("#8a2be2", "#5b1a99"), ("#e07b00", "#9a4f00")   # marker, text colours
+    for name, h, t, (X, Y), measured in map_points():
+        mc, tc = MEAS if measured else PROP
+        ax.plot(*P(*t), marker="+" if measured else "x", ms=14, mew=2.2, color=mc, zorder=8)
+        head = f"{name}  hole ({h[0]}, {h[1]})" + ("" if measured else "  proposed")
+        ur = (f"pendant X {X:.1f}, Y {Y:.1f} mm" if measured else f"sim: X {X:.0f}, Y {Y:.0f} mm")
+        dx, dy = LABEL_SHIFT.get(name, (0.0, 0.0))
+        ax.text(*P(t[0] + 2.0 + dx, t[1] + dy), f"{head}\ntable ({t[0]:.2f}, {t[1]:.2f}) cm\n{ur}",
+                fontsize=6.8, ha="center", va="bottom", color=tc, weight="bold", linespacing=1.15,
                 bbox=dict(fc="white", ec="none", pad=0.4, alpha=0.85), zorder=8)
-    ax.plot([], [], "+", ms=10, mew=2, color="#8a2be2", label="check points (mark these)")
+    ax.plot([], [], "+", ms=10, mew=2, color=MEAS[0], label="calibration points (measured, used in fit)")
+    ax.plot([], [], "x", ms=8, mew=2, color=PROP[0], label="proposed control points (not in fit)")
     ax.legend(loc="upper right", fontsize=7, framealpha=0.95, bbox_to_anchor=(0.995, 0.93))
 
     ax.set_xlim(yhi, ylo)
@@ -204,7 +230,7 @@ def detail(ax):
                                                     lambda w: (w + BASE[0] / 100) * 100))
     right.set_ylabel("work frame $x_w$ (m)", fontsize=8)
     right.tick_params(labelsize=7)
-    ax.set_title("Working area: frames, distances and check points (1 grid square = 5 cm)",
+    ax.set_title("Working area: frames, distances and calibration points (1 grid square = 5 cm)",
                  fontsize=10)
 
 
@@ -221,8 +247,9 @@ def page_map():
              "WORK frame: same axes, origin at the base centre: x_w = x/100 - "
              f"{scene.BASE_FROM_NEAR_EDGE:.3f},  y_w = y/100 - {scene.BASE_FROM_RIGHT_EDGE:.3f} (m).\n"
              "UR Base frame (what the pendant and RTDE report): WORK frame turned by BASE_YAW about z. "
-             f"Table top at z = {scene.TABLE_TOP_Z * 1000:.0f} mm (plate thickness). "
-             f"[scan] = from the 3D scan (~1 cm). Generated {datetime.date.today()} from scene.py.",
+             f"Table top at z = {scene.TABLE_TOP_Z * 1000:.0f} mm (plate thickness, estimated).\n"
+             f"Holes: hole_x from the near edge, hole_y from the right edge, hole (0, 0) at ({scene.HOLE_OFFSET_CM:g}, {scene.HOLE_OFFSET_CM:g}) cm, pitch {scene.HOLE_PITCH_CM:g} cm.  "
+             f"[measured] = fit to pendant readings, [scan] = from the 3D scan (~1 cm). Generated {datetime.date.today()} from scene.py.",
              ha="center", va="bottom", fontsize=7.5, color="0.2")
     return fig
 
@@ -233,7 +260,7 @@ CHECKLIST = [
         "Installation > Mounting: standard table mount (tilt 0). Move tab: Feature = Base, units mm.",
         "Fix a pointer (pen, rod or printed cone) on the flange, on its axis. Measure its length L (flange face to tip).",
         "Installation > General > TCP: add TCP 'pointer' with Z = L (all else 0) and make it active.",
-        "Mark P1-P5 on the table with small cross stickers: tape-measure x from the NEAR edge, y from the RIGHT edge.",
+        "Find P1-P5 on the breadboard by hole number: hole_x from the NEAR edge, hole_y from the RIGHT edge, first hole = 0.",
         "Tape-measure: base centre to near edge and right edge, plate thickness, table width/length/height.",
     ]),
     ("Step 1: directions (2 min, no numbers)", [
@@ -280,12 +307,12 @@ def page_checklist():
              fontsize=8.2)
     ax = fig.add_axes([0.04, 0.02, 0.92, y - 0.06])
     ax.axis("off")
-    cols = ["pt", "table x, y\n(cm)", "sim expects\nX, Y, Z (mm)", "measured\nX (mm)", "measured\nY (mm)",
+    cols = ["pt", "hole x, y", "sim expects\nX, Y, Z (mm)", "measured\nX (mm)", "measured\nY (mm)",
             "measured\nZ (mm)", "j1", "j2", "j3", "j4", "j5", "j6 (deg)"]
     rows = []
-    for n, t in cf.CHECK_POINTS.items():
+    for n, h, t, _, _ in map_points():
         X, Y = cf.expected_base_xy(t) * 1000
-        rows.append([n, f"{t[0]:.0f}, {t[1]:.0f}", f"{X:.0f}, {Y:.0f}, {scene.TABLE_TOP_Z * 1000:.0f}"]
+        rows.append([n, f"{h[0]}, {h[1]}", f"{X:.0f}, {Y:.0f}, {scene.TABLE_TOP_Z * 1000:.0f}"]
                     + [""] * 9)
     tb = ax.table(cellText=rows, colLabels=cols, loc="upper center", cellLoc="center",
                   colWidths=[0.04, 0.08, 0.12, 0.09, 0.09, 0.09] + [0.068] * 6)
