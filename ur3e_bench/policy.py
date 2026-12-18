@@ -47,3 +47,48 @@ def pick_and_place(robot, obj: str, place_xy, block_half: float, table_z: float 
         if not ok:
             return False
     return True
+
+
+def move_to_xyz(robot, pos, yaw: float = 0.0, travel_z: float | None = None, table_z: float = 0.0,
+                log=print) -> bool:
+    """Move the TCP (tool pointing down, gripper yaw `yaw`) to `pos` (work frame, m) by
+    going up, across and down: rise vertically to travel_z, move horizontally above the
+    target, then descend. travel_z defaults to APPROACH_HEIGHT above the table, or the
+    target height if that is higher; if the tool is already higher, it travels at its
+    current height (it never goes down before it is above the target). Returns False if a
+    step failed."""
+    pos = np.asarray(pos, float)
+    if travel_z is None:
+        travel_z = max(table_z + APPROACH_HEIGHT, pos[2])
+    here = np.asarray(robot.tcp_position(), float)
+    travel_z = max(travel_z, here[2])
+    steps = [
+        ("up",     [here[0], here[1], travel_z], SLOW),
+        ("across", [pos[0], pos[1], travel_z], FAST),
+        ("down",   list(pos), SLOW),
+    ]
+    for name, target, speed in steps:
+        ok = robot.move_to(target, yaw, speed)
+        log(f"    {name:<8} {'ok' if ok else 'FAILED'}")
+        if not ok:
+            return False
+    return True
+
+
+def return_to_origin(robot, origin_q, travel_z: float, log=print) -> bool:
+    """Bring the arm back to the origin joint pose origin_q from wherever it is: rise
+    straight up to travel_z (if it is lower), keeping the tool's yaw, then one joint move
+    to origin_q. Besides the Robot interface, the robot must provide tcp_yaw() and
+    move_joints(q). Returns False if a step failed."""
+    here = np.asarray(robot.tcp_position(), float)
+    steps = [
+        ("up",   lambda: robot.move_to([here[0], here[1], max(here[2], travel_z)],
+                                       robot.tcp_yaw(), SLOW)),
+        ("home", lambda: robot.move_joints(origin_q)),
+    ]
+    for name, action in steps:
+        ok = action()
+        log(f"    {name:<8} {'ok' if ok else 'FAILED'}")
+        if not ok:
+            return False
+    return True

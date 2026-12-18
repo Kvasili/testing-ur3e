@@ -71,6 +71,20 @@ Scan registration (to align the raw `.obj` again, y-up): table top at scan y = 0
 - Verification scenarios `s4_p1_to_p3`, `s5_p2_to_p3` (same holes; checks the software chain end to end, not the fit). Two more points have been requested from the lab for an independent check (points not used in the fit).
 - Scripted policy unchanged (5/5, 0.8 mm); learned policy 28/30 on s1-s3 with the new base (as before), no retraining needed.
 
+## s4 / s5 on the robot (2026-12-17)
+
+- The lab ran s4 (P1 → P3) and s5 (P2 → P3) as air demos with the calibrated frame. Videos: `media/private/scenario s4.MOV`, `scenario s5.MOV` (recorded 2026-12-17, tripod front-right of the robot, not in git). No robot logs or top-down photos yet.
+- Side-by-side videos: `media/private/s4_side_by_side.mp4`, `s5_side_by_side.mp4`, made with `tools/replay_run.py --camera 2026-12-17`. The replay uses the planned poses of a fresh `--sim` log (same calibration as the version the lab ran). Without the real logs, these are the planned commands, not the logged ones.
+- Video timing: the replay starts 1.8 s (s4) and 3.2 s (s5) into the real video, from the start of carry, the end of carry and the start of retreat (agree within 0.5 s). The slow moves (15 mm/s) barely show in the motion signal.
+- Camera `2026-12-17` was fitted to 5 landmarks (flange over P1 high and low, P2 low, P3 low, base centre): residuals ≤ 10 px at 960x540, 30° vertical field of view. Overlays of the render on the real frames match the arm link by link.
+- What the videos show: the arm follows the planned path and posture throughout, with no stops. Whether the pin is centred over each hole to a few mm needs the top-down photos or the logs.
+- **s6 (P4 (17, 20) → P5 (21, 37)), same day:** video `media/private/scenario s6.MOV`, side-by-side `s6_side_by_side.mp4` (replay starts 0.9 s into the video). The tripod moved a few cm: camera preset `2026-12-17-s6`, fitted to the flange over P4 and P5 (high and low) and the base, within 5 px, field of view fixed at 29.9°. The arm follows the plan, no stops.
+- From this camera (16° above the table), the video can't tell whether the pin is over the hole to a few mm: 1 px is about 0.7 mm across the view but about 2.5 mm along it, and a pin tip h above the table appears about 3.5 h further away. The s5 frame at P2 suggests the pin tip is about 20 mm above the table at flange Z 60 mm, i.e. pin + adapter about 50 mm (table top at -10 mm assumed).
+- Small screws stand on the table near the points. Projected through the fitted camera, the model's P1 and P3 holes land on screws; at P2, P4 and P5 the nearest screw is about one hole row closer to the camera. Unknown whether the lab placed them as hole markers (P2 was measured to 0.9 mm, so its screw is probably not in the P2 hole): ask before reading anything into it.
+
+- **P4 / P5 pendant readings (2026-12-17, photos `calibration/pendant_P4.jpeg`, `pendant_P5.jpeg`):** P4 X 160.35, Y -374.84, Z 52.99 mm, joints 94.29 / -43.24 / 97.84 / -144.69 / -90.02 / 26.24°; P5 X 411.16, Y -17.48, Z 53.00 mm, joints 158.88 / -42.69 / 96.48 / -143.88 / -90.02 / 90.82°. They equal the model's predicted coordinates to 0.02 mm, and the tool orientation is exactly the one the scripts command (Rx, Ry, Rz = 0.595, 3.085, 0), so the arm was driven to the predicted pose, not jogged to the hole by eye. **Not an independent check and not added to the fit** (it would only make the fit look better). What's still needed: at that pose, was the pin centred over the hole, and if not, how far off. The joint angles through the DH model give the pendant position within 1.0-1.1 mm, as for P1-P3.
+- The 2026-12-15 run, recomputed with the current calibration: the s1 commands landed 10.4 cm (pick) and 13.8 cm (place) from the intended table positions. This is computed (old commands through the new frame), not measured on the bench.
+
 ## Sim-to-real gaps
 
 - Arm geometry is approximate (cylinders); kinematics are exact.

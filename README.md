@@ -14,6 +14,9 @@ The approach: make the simulated bench match the real one as closely as possible
 testing-ur3e/
 ├── run_on_robot.py      real UR3e: dry run / --execute / --sim preview  (the command the lab uses)
 ├── run_experiment.py    simulation trials of a scenario, viewer or headless
+├── move_to_xyz.py       parametric move to one bench point (table cm + pendant Z): dry run / --sim / --execute
+├── return_to_origin.py  back to the start pose from wherever the arm is: dry run / --sim / --execute
+├── chain_demo.py        MuJoCo only: move_to_xyz through several points, then return_to_origin
 ├── ur3e_bench/          core package
 │   ├── ur3e.py            UR3e model from the official DH parameters + generic gripper / pointer
 │   ├── scene.py           the bench; ALL lab measurements and the calibration are at the top
@@ -66,6 +69,54 @@ python run_on_robot.py --execute --tool-length-mm 60 --air-gap 0.01   # tip of a
 - **Before running:**
   - Remote Control mode, speed slider 10-20 %, e-stop in hand;
   - the spots and the path between them clear (the real bench isn't empty like the simulation).
+
+### Move to any point: `move_to_xyz.py`
+
+```
+python move_to_xyz.py 43.75 51.25 60                  # DRY RUN: checks and prints the moves
+mjpython move_to_xyz.py 43.75 51.25 60 --sim          # watch it in MuJoCo
+python move_to_xyz.py 43.75 51.25 60 --execute        # real robot
+```
+- **The point:** x, y in cm on the bench (table frame, from the near-right corner), Z in mm as the pendant shows it (UR Base frame). No air gap. The example is P4 = hole (17, 20).
+- **The path:** up, across at the travel height, down (`policy.move_to_xyz`, which uses only the Robot interface). It never goes down before it is above the target: from the start pose (pendant Z 280 mm) it travels at 280 mm; from lower it rises to 190 mm first.
+- **Checked before anything runs:**
+  - geometry: over the table, 0.19-0.46 m from the base, Z ≥ `--min-z-mm` (50);
+  - inverse kinematics along the whole path, every 5 mm: reached within 1 mm, elbow ≥ 30° from straight, no joint jumps;
+  - with `--execute`, also the robot's own safety limits.
+  
+  It prints the joint angles at the target, for comparison with the pendant.
+- **Logs:** `logs/robot_run_goto_<time>.csv`.
+
+### Back to the start pose: `return_to_origin.py`
+
+```
+python return_to_origin.py                            # DRY RUN, arm assumed above P4 at Z 60 mm
+mjpython return_to_origin.py --sim --from 18.75 41.25 60   # watch it return from above P3
+python return_to_origin.py --execute                  # real robot: from wherever it is now
+```
+- **The origin:** the start pose of every run (`scene.HOME_Q`): tool pointing down, flange at pendant X 232.0, Y -92.7, Z 280 mm.
+- **The path** (`policy.return_to_origin`): straight up to at least pendant Z 190 mm, keeping the tool's yaw, then one joint move (moveJ, 0.25 rad/s) to the origin's joint angles.
+- **Where the arm is:** read from the robot with `--execute`. For a dry run or `--sim`, it's given with `--from X_CM Y_CM Z_MM`.
+- **Checked before anything moves:**
+  - the tool points down (within 5°) and the arm is over the table;
+  - the rise: IK every 5 mm, elbow ≥ 30°;
+  - the joint move: no joint turns more than `--max-turn-deg` (180°), and the arm stays ≥ 2 cm above the table;
+  - with `--execute`, the robot's safety limits.
+  
+  Otherwise it says why and nothing moves. Example: from the lab's P3 pendant reading, wrist 3 would turn 270°, so it's refused.
+- **Logs:** `logs/robot_run_return_<time>.csv`.
+
+### Chained demo (MuJoCo only): `chain_demo.py`
+
+```
+mjpython chain_demo.py                                # 3 random points, then back to the origin
+mjpython chain_demo.py --random 5 --seed 2            # other random points
+mjpython chain_demo.py --goto 43.75 51.25 60 --goto 56.25 71.25 80   # your own points
+```
+- **What it does:** in one session the arm visits the points with `move_to_xyz`, then `return_to_origin` returns from wherever the last move left it. No `--from`: it reads the simulated arm's state, as `--execute` reads the robot's.
+- **Checks:** every move is checked from the arm's *current* joint state. A point that fails is skipped, with the reason.
+- **Markers:** red = points, green = origin.
+- **Limitation it shows:** the "across" move is a straight line. Between points on opposite sides of the base, that line would pass next to the base column, which the arm can't follow, so the check refuses it. Random points are chained so each is reachable from the previous one.
 
 ## 3. Simulation
 

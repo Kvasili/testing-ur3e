@@ -24,10 +24,13 @@ Guidance for Claude Code in this repository.
 
 ## Commands (from the repo root)
 ```
-python -m pytest                                  # 15 checks, < 1 s
+python -m pytest                                  # 26 checks, < 1 s
 python run_on_robot.py --scenario s4              # dry run of the real-robot air demo
 mjpython run_on_robot.py --sim --scenario s4      # the same moves in the viewer
 python run_on_robot.py --execute --scenario s4    # real robot (only the lab does this)
+mjpython move_to_xyz.py 43.75 51.25 60 --sim      # parametric move: table cm x y + pendant Z mm (dry run without --sim)
+mjpython return_to_origin.py --sim --from 18.75 41.25 60   # back to the start pose (HOME_Q); --execute reads where the robot is
+mjpython chain_demo.py                            # sim only: move_to_xyz through random points, then return_to_origin
 mjpython run_experiment.py --scenario s2          # scripted pick-and-place with the sim gripper
 python run_experiment.py --no-viewer --trials 20 --randomize --scenario s1
 python tools/check_frames.py --fit calibration/measurements.csv   # calibration fit
@@ -39,7 +42,7 @@ python -m ur3e_bench.ur3e                         # MuJoCo chain vs official DH 
 ```
 
 ## Structure
-- **Top level:** `run_on_robot.py` (real robot) and `run_experiment.py` (simulation trials).
+- **Top level:** `run_on_robot.py` (real robot), `run_experiment.py` (simulation trials) `move_to_xyz.py` (parametric move to one point, with a reachability check) and `return_to_origin.py` (back to `HOME_Q` from wherever the arm is). Both reuse `run_on_robot.py`'s safety wrapper without changing it; `policy.py` has the matching `move_to_xyz` / `return_to_origin` primitives.
 - **`ur3e_bench/` (core package):** modules import each other as `from ur3e_bench import scene`.
   - `ur3e.py`: the UR3e is not in MuJoCo Menagerie, so it is built with `MjSpec` from UR's official DH parameters (exact to 1e-15), with primitive geometry. It adds either a generic parallel gripper or, with `gripper=False`, the bare flange or a pointer (`add_tool`), as on the real arm today.
     - The layout follows Menagerie's UR5e (ROS `base_link`), turned 180° so body `ur_base` is the UR controller's Base frame.

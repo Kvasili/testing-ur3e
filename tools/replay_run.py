@@ -13,12 +13,17 @@
                   154 / 831 mm), so it went to spots about 10-14 cm from s1's intended
                   positions. Its exact commands are in VIDEO_RUN_2026_12_15 below (from the
                   dry run of that version; bare flange, no --tool-length-mm).
-                  --log replays the planned poses of any robot_run.csv instead.
+                  --log replays the planned poses of any robot_run.csv instead (the sim
+                  logs of run_on_robot.py --sim hold the same planned poses).
+                  --camera picks the viewpoint of the video (CAMERAS below).
 
     @Usage:  mjpython tools/replay_run.py                         # video run of 2026-12-15, viewer
              python tools/replay_run.py --render replay.mp4      # offscreen MP4, video camera angle
              python tools/replay_run.py --side-by-side media/private/20261215_151405.mp4
              mjpython tools/replay_run.py --log logs/robot_run_<...>.csv   # replay a later run's log
+             python tools/replay_run.py --log logs/<s4 log>.csv --camera 2026-12-17 \
+                 --side-by-side "media/private/scenario s4.MOV" --offset 1.8 \
+                 --out media/private/s4_side_by_side.mp4
 """
 
 import sys
@@ -56,6 +61,30 @@ VIDEO_RUN_2026_12_15 = {
         ("retreat",  [0.376,  0.179, 0.240, 0.0, np.pi, 0.0], 0.050),
     ],
 }
+# Viewpoints of the lab videos: lookat (work frame, m), distance (m), azimuth, elevation (deg),
+# vertical field of view (deg, None = MuJoCo's default 45).
+CAMERAS = {
+    # 2026-12-15 (s1): in front of the near edge, right of the robot, looking into the table.
+    "2026-12-15": dict(lookat=(0.30, -0.05, 0.12), distance=1.55, azimuth=20, elevation=-30, fovy=None),
+    # 2026-12-17 (s4, s5): tripod front-right of the robot, looking back at the base. Fitted to
+    # five landmarks in the videos (flange over P1-P3 and the base centre), within 10 px at 960x540.
+    "2026-12-17": dict(lookat=(0.061, 0.092, 0.108), distance=1.554, azimuth=131.5, elevation=-14.7,
+                       fovy=29.9),
+    # 2026-12-17, s6: same tripod nudged a few cm. Fitted the same way (flange over P4 and P5,
+    # high and low, and the base centre), within 5 px, field of view fixed to the one above.
+    "2026-12-17-s6": dict(lookat=(0.075, 0.104, 0.114), distance=1.577, azimuth=129.4, elevation=-15.9,
+                          fovy=29.9),
+}
+
+
+def set_camera(cam, model, name):
+    c = CAMERAS[name]
+    cam.lookat[:] = c["lookat"]
+    cam.distance, cam.azimuth, cam.elevation = c["distance"], c["azimuth"], c["elevation"]
+    if c["fovy"]:
+        model.vis.global_.fovy = c["fovy"]
+
+
 STEP_SPEED = {"approach": FAST, "descend": SLOW, "lift": SLOW, "carry": FAST, "lower": SLOW,
               "retreat": FAST}
 
@@ -90,14 +119,11 @@ def moves_from_log(path, speed_scale):
 class Recorder:
     """Viewer stand-in that writes frames at FPS while the robot moves."""
 
-    def __init__(self, model, data, writer, width, height, caption):
+    def __init__(self, model, data, writer, width, height, caption, camera="2026-12-15"):
         self.m, self.d, self.w = model, data, writer
-        self.r = mujoco.Renderer(model, height, width)
         self.cam = mujoco.MjvCamera()
-        # Roughly the viewpoint of the 2026-12-15 video (in front of the near edge,
-        # right of the robot, looking into the table).
-        self.cam.lookat[:] = [0.30, -0.05, 0.12]
-        self.cam.distance, self.cam.azimuth, self.cam.elevation = 1.55, 20, -30
+        set_camera(self.cam, model, camera)
+        self.r = mujoco.Renderer(model, height, width)
         self.caption, self.next_t = caption, 0.0
         self.font = ImageFont.load_default(size=max(18, height // 30))
 
@@ -167,6 +193,8 @@ def main():
     ap.add_argument("--out", default=str(HERE.parent / "media" / "private" / "side_by_side.mp4"),
                     help="output of --side-by-side (default media/private/, not in git)")
     ap.add_argument("--height", type=int, default=720)
+    ap.add_argument("--camera", choices=sorted(CAMERAS), default="2026-12-15",
+                    help="viewpoint matching the video of that date (default 2026-12-15)")
     args = ap.parse_args()
 
     if args.log:
@@ -189,7 +217,7 @@ def main():
         w = int(round(args.height * 16 / 9 / 2) * 2)
         with imageio.get_writer(out, fps=FPS, codec="libx264", quality=None,
                                 output_params=["-crf", "23", "-pix_fmt", "yuv420p"]) as writer:
-            rec = Recorder(model, data, writer, w, args.height, "MuJoCo (calibrated bench)")
+            rec = Recorder(model, data, writer, w, args.height, "MuJoCo (calibrated bench)", args.camera)
             play(model, data, moves, home_q, rec)
             for _ in range(2 * FPS):
                 rec.frame("done")
@@ -205,8 +233,7 @@ def main():
     import mujoco.viewer
     from run_experiment import RealTimeViewer
     with mujoco.viewer.launch_passive(model, data) as v:
-        v.cam.lookat[:] = [0.30, -0.05, 0.12]
-        v.cam.distance, v.cam.azimuth, v.cam.elevation = 1.55, 20, -30
+        set_camera(v.cam, model, args.camera)
         play(model, data, moves, home_q, RealTimeViewer(v, model))
         print("Done. Close the viewer to exit.")
         while v.is_running():
